@@ -2,6 +2,13 @@
 
 Every released version, newest first. Each entry starts with what a repository that calls these workflows has to do, when there is something, then lists every change.
 
+## [3.1.0](https://github.com/JorgeCostaMacia/github-workflows/compare/v3.0.0...v3.1.0) (2026-12-03)
+
+
+### Added
+
+* release with release-please, and bring the docs in step with v3 ([#1](https://github.com/JorgeCostaMacia/github-workflows/issues/1)) ([972d163](https://github.com/JorgeCostaMacia/github-workflows/commit/972d163004a6d0ff12fb78de6732e6fc1cca0fb2))
+
 ## 3.0.0
 
 This repository starts a new history at 3.0.0, and the tags `v1` and `v2` are gone. Every caller pins `@v3`: change `@v1` or `@v2` to `@v3` in each `uses:` of this repository. A repository that still has `develop` gets the pull request checks for `main` only: `github-pull-request` no longer checks the source branch.
