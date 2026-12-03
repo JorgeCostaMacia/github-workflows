@@ -29,7 +29,7 @@
 #
 #   jobs:
 #     release-please:
-#       uses: JorgeCostaMacia/github-workflows/.github/workflows/github-release-please.yml@v3
+#       uses: JorgeCostaMacia/github-workflows/.github/workflows/github-release-please.yml@v4
 #
 #     publish:
 #       needs: release-please

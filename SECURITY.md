@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest release of the current major tag (`v3`) of `github-workflows` is supported. The repositories that call these workflows pin the major tag, so a fix reaches them with the next release.
+Only the latest release of the current major tag (`v4`) of `github-workflows` is supported. The repositories that call these workflows pin the major tag, so a fix reaches them with the next release.
 
 ## Reporting a vulnerability
 

@@ -3,7 +3,7 @@
 # Conventional Commits since the last release. When the person merges it, the run creates the tag vX.Y.Z and its
 # GitHub Release. release-please-config.json and .release-please-manifest.json are its configuration.
 #
-# Nothing is published. The major tag (v3), which callers pin, is not moved here: the owner moves it after each
+# Nothing is published. The major tag (v4), which callers pin, is not moved here: the owner moves it after each
 # release (CONTRIBUTING.md).
 name: Release
 

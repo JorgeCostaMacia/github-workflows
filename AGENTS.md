@@ -1,6 +1,6 @@
 # github-workflows — working in this repo
 
-The **reusable GitHub Actions workflows** that the `JorgeCostaMacia.*` .NET library repos call from their own Develop, Main and Release, and that the agent repos (agent-harness, code-harness, agent-settings and others) call from their own Pull request and Release. Nothing runs here on its own: every workflow is `on: workflow_call`, and it runs in the caller's context, with the caller's permissions and token.
+The **reusable GitHub Actions workflows** that the `JorgeCostaMacia.*` .NET library repos and the agent repos (agent-harness, code-harness, agent-settings and others) call from their own Pull request and Release. Nothing runs here on its own: every workflow is `on: workflow_call`, and it runs in the caller's context, with the caller's permissions and token.
 
 ## What belongs here
 
@@ -11,7 +11,7 @@ A workflow that more than one of those repos repeats, and that only differs betw
 All in `.github/workflows/`, flat, since GitHub does not allow reusable workflows in subfolders. Names read `<stack>-<action>-<variant>`, so each family sorts together:
 
 - `claude-plugin-validate` — `claude plugin validate .` of a Claude Code marketplace, with the Claude Code CLI pinned here.
-- `dotnet-build-nuget` — convention guards, restore, build, format check, test and pack of a library repo, as the `nuget` artifact.
+- `dotnet-build-nuget` — convention guards, restore, build, format check, test and pack of a library repo, as the `nuget` artifact, with the version in its files or the prerelease `X.Y.Z-dev.<run>`.
 - `github-pull-request` — the checks that `git-workflow` asks of every pull request: a Conventional Commit title (**Title**).
 - `github-release` — the GitHub Release of the pushed `vX.Y.Z` tag, with `gh`: its notes are the tag's section of the caller's `CHANGELOG.md`, or GitHub's generated notes when there is none. Nothing attached.
 - `github-release-please` — the release with `googleapis/release-please-action`: on each push to `main`, the release pull request; when it merges, the tag, the GitHub Release and the outputs that the caller's publish or deploy jobs read.
@@ -29,7 +29,7 @@ Two files beside them are this repository's own, not `workflow_call`:
 
 ## The design, and why
 
-- **The push to nuget.org stays in the caller.** The Trusted Publishing policy on nuget.org names the repository and its workflow file, and the docs say nothing about a login made inside a reusable workflow. The caller's `main.yml` keeps `NuGet/login` and the push (it downloads the `nuget` artifact), so the policy names `main.yml` as before, and a workflow of this repo never gets `id-token: write`: whoever moves a tag here cannot mint a publishing key.
+- **The push to nuget.org stays in the caller.** The Trusted Publishing policy on nuget.org names the repository and its workflow file, and the docs say nothing about a login made inside a reusable workflow. The caller's `release.yml` keeps `NuGet/login` and the push (it downloads the `nuget` artifact), so the policy names the caller's `release.yml`, and a workflow of this repo never gets `id-token: write`: whoever moves a tag here cannot mint a publishing key.
 - **nuget.org only.** The libraries consume nothing private, so there is no feed credential to pass.
 - **Self-documented.** Each workflow's header says what it does, how to call it and what the calling repo needs, and each step explains what the code does not say. No separate docs.
 - **Inputs are not re-validated.** A wrong solution name fails on its own, with a clear enough error.
@@ -54,7 +54,7 @@ Before a pull request: `git diff --check`, and every workflow line at most 120 c
 - Secrets and inputs reach scripts as environment variables, never pasted into the script.
 - Every workflow states its `permissions`, and a job that needs more than read states only what it needs. Every job has a `timeout-minutes`. Every checkout has `persist-credentials: false`: a step that needs the token takes it from `env`.
 - Workflows from a fork run only after the person reads the pull request and approves the run (`all_external_contributors`). An agent never approves a run from a fork.
-- Third-party actions pinned by the full commit SHA, with the version as a comment (`actions/checkout@<sha> # v7.0.1`): a tag can be moved by whoever controls the action's repository, a SHA cannot. Pick a release at least 3 days old, like the pnpm and NuGet installs. Dependabot (`.github/dependabot.yml`) proposes the updates, with a 3-day cooldown, as pull requests to `main`. This repository's own workflows are the exception: callers pin them by the major tag (`@v3`), which the `protect-version-tags` ruleset protects. Never an action that downloads code at run time. What `gh`, already on the runner, does in a line (a Release) takes no third-party action.
+- Third-party actions pinned by the full commit SHA, with the version as a comment (`actions/checkout@<sha> # v7.0.1`): a tag can be moved by whoever controls the action's repository, a SHA cannot. Pick a release at least 3 days old, like the pnpm and NuGet installs. Dependabot (`.github/dependabot.yml`) proposes the updates, with a 3-day cooldown, as pull requests to `main`. This repository's own workflows are the exception: callers pin them by the major tag (`@v4`), which the `protect-version-tags` ruleset protects. Never an action that downloads code at run time. What a tool already on the runner (`gh`, `curl`) does in a line takes no third-party action.
 - Workflow: the `git-workflow` skill of [agent-harness](https://github.com/JorgeCostaMacia/agent-harness), like the other agent repos, for every branch, pull request, release and tag. Every change enters `main` through a squashed pull request from a `<name>-<YYYYMMDDHHmm>` branch. release-please creates each `vX.Y.Z` tag when the person merges its release pull request. The one step that is particular to this repository is the move of the major tag after each release, which the owner does by hand (CONTRIBUTING.md). An agent never creates, moves or deletes a tag.
 - Commits with the repo's own identity (`git config --local`), the personal one, in the format of the `git-commit` skill.
 - Permissions: `.claude/settings.json` is a copy of [agent-settings](https://github.com/JorgeCostaMacia/agent-settings). It asks before a push, so the agent does every local step and gives the person the push command.
