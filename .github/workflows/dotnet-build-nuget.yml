@@ -16,6 +16,7 @@
 #         dotnet-version: |           # optional, 10.0.x by default; several when the tests run on several
 #           10.0.x
 #           11.0.x
+#         configuration: Release      # optional, Release by default; the build, test and pack configuration
 #
 # What the calling repo needs:
 #   - The package versions in its own build settings (VersionPrefix): pack reads them, the workflow does not.

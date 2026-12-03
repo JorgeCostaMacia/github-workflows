@@ -1,10 +1,10 @@
-# Security Policy
+# Security policy
 
-## Supported Versions
+## Supported versions
 
 Only the latest release of the current major tag (`v3`) of `github-workflows` is supported. The repositories that call these workflows pin the major tag, so a fix reaches them with the next release.
 
-## Reporting a Vulnerability
+## Reporting a vulnerability
 
 **Please do not report security vulnerabilities through public GitHub issues.**
 

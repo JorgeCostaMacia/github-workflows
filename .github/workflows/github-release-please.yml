@@ -2,7 +2,9 @@
 #
 # On each push to main, release-please reads the Conventional Commits since the last release and keeps one pull
 # request open, "chore(main): release X.Y.Z": the version bump in the caller's files and the CHANGELOG.md entry. A
-# fix or a perf is a patch, a feat a minor, a breaking change a major; the other types alone ask for no release.
+# breaking change is a major, a feat a minor, and any other type a patch. Every type has a changelog section in the
+# config below, so release-please opens or updates the release pull request for any merged type. A release pull
+# request that holds only maintenance stays open until the person wants a release.
 # When the person merges that pull request, the next run creates the tag vX.Y.Z and its GitHub Release, and the
 # outputs say so, so that the caller's next jobs build and publish or deploy in the same run.
 #
@@ -51,10 +53,9 @@
 #             "release-type": "simple",
 #             "changelog-sections": [
 #               { "type": "feat", "section": "Added" },
-#               { "type": "fix", "section": "Fixed" },
 #               { "type": "perf", "section": "Changed" },
 #               { "type": "revert", "section": "Changed" },
-#               { "type": "deps", "section": "Maintenance" },
+#               { "type": "fix", "section": "Fixed" },
 #               { "type": "build", "section": "Maintenance" },
 #               { "type": "ci", "section": "Maintenance" },
 #               { "type": "docs", "section": "Maintenance" },

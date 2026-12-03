@@ -19,7 +19,9 @@ All in `.github/workflows/`, flat, since GitHub does not allow reusable workflow
 Two files beside them are this repository's own, not `workflow_call`:
 
 - `pull-request.yml` — the checks of every pull request to `main`, by calling `github-pull-request` from the same commit.
-- `release.yml` — the GitHub Release of each `vX.Y.Z` tag, by calling `github-release` from the same commit; never of the major tag, which moves on every release.
+- `release.yml` — the release of this repository, by calling `github-release-please` from the same commit on each push to `main`: the release pull request, then the tag `vX.Y.Z` and its GitHub Release when the person merges it. It never touches the major tag.
+
+`release-please-config.json` and `.release-please-manifest.json`, at the root, are the configuration of release-please and the last released version. `.github/CODEOWNERS` names the owner, whose review the ruleset of `main` requires.
 
 `.github/actions/` holds the composite actions that a reusable workflow runs with `uses: $/.github/actions/<name>`. `$/` is this repository at the commit that runs, so an action, and the files next to it, always match the workflow that calls it. `claude-plugin-validate` keeps there the `package.json`, `pnpm-lock.yaml` and `pnpm-workspace.yaml` that pin the Claude Code CLI. `.github/dependabot.yml` proposes the updates of the pinned actions and of that lockfile. `.claude/settings.json` holds the agent's permission rules.
 
@@ -35,13 +37,13 @@ Two files beside them are this repository's own, not `workflow_call`:
 
 ## Versioning
 
-The version is the tag. Callers pin the major tag (`@v3`), which every release moves to its `vX.Y.Z` commit; a `vX.Y.Z` tag never moves. Renaming or removing a workflow, input or output, or adding a required input, is a new major. What a release asks of its callers goes in [CHANGELOG.md](CHANGELOG.md), in the release preparation. The steps are in [CONTRIBUTING.md](CONTRIBUTING.md).
+The version is the tag. release-please creates each `vX.Y.Z` tag, which never moves. Callers pin the major tag (`@v3`), which the owner moves to the new `vX.Y.Z` commit after every release. The titles of the merged pull requests set the version: a breaking change is a major, a `feat` a minor, and any other type a patch. Renaming or removing a workflow, input or output, or adding a required input, is a breaking change: its title has `!`, and the `BREAKING CHANGE:` paragraph of its description says what a caller has to do. release-please writes that paragraph and the title of each pull request into [CHANGELOG.md](CHANGELOG.md), in the release pull request. The steps are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-The `protect-version-tags` ruleset covers `v*`: no deletion and no force push, with the repository admin as the only bypass, which is what lets the major tag move.
+The `protect-version-tags` ruleset covers `v*`: it blocks updates, deletions and force pushes, with the repository admin as the only bypass, which is what lets the owner move the major tag. It allows creations, because the run's token of `release.yml` creates each `vX.Y.Z` tag.
 
 ## CI
 
-`pull-request.yml` checks every pull request to `main` with `github-pull-request` from the same commit, so a change to it is checked on its own pull request. The ruleset of `main` requires `git-workflow / Title`. `release.yml` creates the GitHub Release of each tag. CodeQL (the repository's default setup, with the `actions` language) checks the workflows on every pull request and push. There is nothing to build. A workflow is only truly tried when a caller runs it, so before its pull request merges, a caller's branch pins the branch of the change and runs it (CONTRIBUTING.md).
+`pull-request.yml` checks every pull request to `main` with `github-pull-request` from the same commit, so a change to it is checked on its own pull request. The ruleset of `main` requires `git-workflow / Title` and the review of the code owner. `release.yml` runs `github-release-please` from the same commit on each push to `main`. CodeQL (the repository's default setup, with the `actions` language) checks the workflows on every pull request and push. There is nothing to build. A workflow is only truly tried when a caller runs it, so before its pull request merges, a caller's branch pins the branch of the change and runs it (CONTRIBUTING.md).
 
 Before a pull request: `git diff --check`, and every workflow line at most 120 columns (except the commands and error messages that read better whole).
 
@@ -53,7 +55,7 @@ Before a pull request: `git diff --check`, and every workflow line at most 120 c
 - Every workflow states its `permissions`, and a job that needs more than read states only what it needs. Every job has a `timeout-minutes`. Every checkout has `persist-credentials: false`: a step that needs the token takes it from `env`.
 - Workflows from a fork run only after the person reads the pull request and approves the run (`all_external_contributors`). An agent never approves a run from a fork.
 - Third-party actions pinned by the full commit SHA, with the version as a comment (`actions/checkout@<sha> # v7.0.1`): a tag can be moved by whoever controls the action's repository, a SHA cannot. Pick a release at least 3 days old, like the pnpm and NuGet installs. Dependabot (`.github/dependabot.yml`) proposes the updates, with a 3-day cooldown, as pull requests to `main`. This repository's own workflows are the exception: callers pin them by the major tag (`@v3`), which the `protect-version-tags` ruleset protects. Never an action that downloads code at run time. What `gh`, already on the runner, does in a line (a Release) takes no third-party action.
-- Workflow: the `git-workflow` skill of [agent-harness](https://github.com/JorgeCostaMacia/agent-harness), like the other agent repos, for every branch, pull request, release and tag, plus moving the major tag after each release (CONTRIBUTING.md). Every change enters `main` through a pull request, and a `vX.Y.Z` tag is the release.
+- Workflow: the `git-workflow` skill of [agent-harness](https://github.com/JorgeCostaMacia/agent-harness), like the other agent repos, for every branch, pull request, release and tag. Every change enters `main` through a squashed pull request from a `<name>-<YYYYMMDDHHmm>` branch. release-please creates each `vX.Y.Z` tag when the person merges its release pull request. The one step that is particular to this repository is the move of the major tag after each release, which the owner does by hand (CONTRIBUTING.md). An agent never creates, moves or deletes a tag.
 - Commits with the repo's own identity (`git config --local`), the personal one, in the format of the `git-commit` skill.
 - Permissions: `.claude/settings.json` is a copy of [agent-settings](https://github.com/JorgeCostaMacia/agent-settings). It asks before a push, so the agent does every local step and gives the person the push command.
 
@@ -63,6 +65,6 @@ They are in [agent-harness](https://github.com/JorgeCostaMacia/agent-harness).
 
 - `git-workflow`: branches, pull requests, releases and tags.
 - `git-commit` and `create-pull-request`: commit messages and pull request bodies.
-- `changelog`: the entry of every release, and its format (the Release takes it as its notes).
+- `changelog`: the entry of every release, which release-please writes, and its groups (the Release takes it as its notes).
 - `markdown`: how every `.md` here is written.
 - `simplified-technical-english`: every English text.

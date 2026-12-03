@@ -1,17 +1,24 @@
-# Release: this repository's own workflow, not one to call. When a vX.Y.Z tag is pushed, it creates the matching
-# GitHub Release through github-release, from the same commit: its notes are the tag's section of CHANGELOG.md.
+# Release: this repository's own workflow, not one to call. On each push to main, it runs github-release-please from
+# the same commit: release-please keeps the release pull request up to date, the CHANGELOG.md entry from the
+# Conventional Commits since the last release. When the person merges it, the run creates the tag vX.Y.Z and its
+# GitHub Release. release-please-config.json and .release-please-manifest.json are its configuration.
 #
-# Only tags with three numbers: the major tag (v1) is moved on every release, so it never gets a Release of its own.
+# Nothing is published. The major tag (v3), which callers pin, is not moved here: the owner moves it after each
+# release (CONTRIBUTING.md).
 name: Release
 
 on:
   push:
-    tags:
-      - 'v*.*.*'
+    branches: [main, 'release/*.x']
 
 permissions:
-  contents: write # required to create the GitHub Release
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: release-${{ github.ref }}
 
 jobs:
-  release:
-    uses: ./.github/workflows/github-release.yml
+  release-please:
+    uses: ./.github/workflows/github-release-please.yml
