@@ -65,6 +65,5 @@ They are in [agent-harness](https://github.com/JorgeCostaMacia/agent-harness).
 
 - `git-workflow`: branches, pull requests, releases and tags.
 - `git-commit` and `create-pull-request`: commit messages and pull request bodies.
-- `changelog`: the entry of every release, which release-please writes, and its groups (the Release takes it as its notes).
 - `markdown`: how every `.md` here is written.
 - `simplified-technical-english`: every English text.
