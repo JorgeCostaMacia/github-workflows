@@ -2,6 +2,17 @@
 
 Every released version, newest first. Each entry starts with what a repository that calls these workflows has to do, when there is something, then lists every change that reaches them. Changes to the docs, CI, tests or build alone are not listed.
 
+## [4.0.0](https://github.com/JorgeCostaMacia/github-workflows/compare/v3.1.0...v4.0.0) (2026-12-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* `github-release` is removed. A repository that released on its tags calls `github-release-please` on pushes to `main` instead (see the README). Callers move from `@v3` to `@v4`.
+
+### Added
+
+* build the -dev prerelease of a library, and drop github-release ([#6](https://github.com/JorgeCostaMacia/github-workflows/issues/6)) ([817568e](https://github.com/JorgeCostaMacia/github-workflows/commit/817568eff383bf60a58a6a955ec460121f775071))
+
 ## [3.1.0](https://github.com/JorgeCostaMacia/github-workflows/compare/v3.0.0...v3.1.0) (2026-12-03)
 
 
