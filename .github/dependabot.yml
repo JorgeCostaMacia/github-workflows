@@ -1,5 +1,6 @@
 # Dependabot: proposes, as pull requests to main, the updates of the actions that the workflows and the actions pin
-# by SHA (`ci(deps): …`), and of the Claude Code CLI that claude-plugin-validate pins (`build(deps-dev): …`).
+# by SHA, and of the Claude Code CLI that claude-plugin-validate pins. Callers run both, so each update is a
+# `fix(deps): …` or `fix(deps-dev): …` and makes a release, after which the owner moves v3.
 # It updates a SHA and its version comment together. The cooldown keeps the 3-day wait of the pnpm and NuGet
 # installs: a release younger than 3 days is not proposed. The prefixes make each title a Conventional Commit.
 version: 2
@@ -13,7 +14,7 @@ updates:
     cooldown:
       default-days: 3
     commit-message:
-      prefix: ci
+      prefix: fix
       include: scope
     groups:
       actions:
@@ -26,7 +27,7 @@ updates:
     cooldown:
       default-days: 3
     commit-message:
-      prefix: build
+      prefix: fix
       include: scope
     groups:
       tools:
