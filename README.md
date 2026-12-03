@@ -136,7 +136,7 @@ name: Pull request
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'release/*.x']
     types: [opened, edited, reopened, synchronize]
 
 permissions:
