@@ -1,0 +1,14 @@
+# Editors
+.vs/
+.vscode/
+.idea/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# pnpm
+node_modules/

@@ -1,0 +1,46 @@
+# claude-plugin-validate (action): installs the Claude Code CLI from the lockfile next to this file, and runs
+# `claude plugin validate .` on the checked-out repository.
+#
+# The claude-plugin-validate workflow calls it with `uses: $/.github/actions/claude-plugin-validate`: `$/` is this
+# repository at the commit that runs, so the CLI comes from the lockfile of the same github-workflows version as the
+# workflow. The calling repository needs no package.json of its own.
+#
+# The CLI waits out minimumReleaseAge, and its postinstall stays denied (pnpm-workspace.yaml). The postinstall only
+# copies the native binary over a placeholder; cli-wrapper.cjs finds the binary in the platform package instead.
+name: claude-plugin-validate
+description: Validate a Claude Code plugin marketplace with the Claude Code CLI pinned in this action's lockfile.
+
+runs:
+  using: composite
+  steps:
+    # pnpm/action-setup reads packageManager from a path relative to the workspace, so give it the path from the
+    # workspace to this action.
+    - name: Locate the action
+      id: locate
+      shell: bash
+      run: |
+        echo "package-json=$(realpath --relative-to="$GITHUB_WORKSPACE" "$GITHUB_ACTION_PATH/package.json")" >> "$GITHUB_OUTPUT"
+
+    - name: Set up pnpm
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        package_json_file: ${{ steps.locate.outputs.package-json }}
+
+    - name: Set up Node
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: 26.x
+
+    # Frozen: a lockfile that does not match package.json fails the run.
+    - name: Install the Claude Code CLI
+      shell: bash
+      run: pnpm install --frozen-lockfile --dir "$GITHUB_ACTION_PATH"
+
+    # Fails from the level that pnpm-workspace.yaml sets (audit.level).
+    - name: Audit
+      shell: bash
+      run: pnpm audit --dir "$GITHUB_ACTION_PATH"
+
+    - name: Validate the marketplace and its plugins
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/node_modules/@anthropic-ai/claude-code/cli-wrapper.cjs" plugin validate .

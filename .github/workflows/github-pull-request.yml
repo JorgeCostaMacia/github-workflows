@@ -1,0 +1,53 @@
+# github-pull-request: the check that the git-workflow skill of agent-harness asks of every pull request.
+#
+# - Title: the title is a Conventional Commit, because a squash turns it into the commit on main.
+#
+# How to call it, from the repo's Pull request workflow:
+#
+#   on:
+#     pull_request:
+#       branches: [main]
+#       types: [opened, edited, reopened, synchronize]
+#
+#   permissions:
+#     contents: read
+#
+#   concurrency:
+#     group: pull-request-${{ github.event.pull_request.number }}
+#     cancel-in-progress: true
+#
+#   jobs:
+#     git-workflow:
+#       uses: JorgeCostaMacia/github-workflows/.github/workflows/github-pull-request.yml@v3
+#
+# What the calling repo needs:
+#   - The `edited` type in its trigger, so that a new title is checked again.
+#   - In the ruleset of main, the required check `git-workflow / Title`: GitHub names each check
+#     `<caller job> / <job>`. A caller job with another name changes that name.
+#
+# Nothing is checked out: the check reads only the pull request event.
+name: github-pull-request
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    name: Title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that the title is a Conventional Commit
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: .+'
+          if [[ "$TITLE" =~ $pattern ]]; then
+            echo "Title is a Conventional Commit: $TITLE"
+          else
+            echo "::error::The title must be a Conventional Commit, type(scope): summary. Got: $TITLE"
+            exit 1
+          fi

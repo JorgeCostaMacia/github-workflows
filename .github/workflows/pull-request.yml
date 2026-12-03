@@ -1,0 +1,19 @@
+# Pull request: this repository's own workflow, not one to call. It runs github-pull-request from the same commit, so
+# a change to it is checked on its own pull request: a Conventional Commit title.
+name: Pull request
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  git-workflow:
+    uses: ./.github/workflows/github-pull-request.yml

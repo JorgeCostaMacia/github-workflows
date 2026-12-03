@@ -1,0 +1,20 @@
+{
+  "name": "claude-plugin-validate",
+  "private": true,
+  "description": "Pins the Claude Code CLI that the claude-plugin-validate action runs. Nothing here is published.",
+  "devDependencies": {
+    "@anthropic-ai/claude-code": "2.1.332"
+  },
+  "packageManager": "pnpm@12.24.0",
+  "engines": {
+    "node": ">=26",
+    "pnpm": ">=12"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^26",
+      "onFail": "download"
+    }
+  }
+}

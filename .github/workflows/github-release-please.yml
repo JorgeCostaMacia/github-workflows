@@ -1,0 +1,122 @@
+# github-release-please: the release of a repository that follows git-workflow, with release-please.
+#
+# On each push to main, release-please reads the Conventional Commits since the last release and keeps one pull
+# request open, "chore(main): release X.Y.Z": the version bump in the caller's files and the CHANGELOG.md entry. A
+# fix or a perf is a patch, a feat a minor, a breaking change a major; the other types alone ask for no release.
+# When the person merges that pull request, the next run creates the tag vX.Y.Z and its GitHub Release, and the
+# outputs say so, so that the caller's next jobs build and publish or deploy in the same run.
+#
+# It runs with the run's own token. GitHub starts no workflow from what that token creates: the release pull request
+# runs no checks, and a workflow on a pushed tag or a published Release does not start. So the caller publishes in
+# the jobs that follow this one, and the person merges the release pull request with the bypass of the ruleset of
+# main. That pull request only changes the version and the CHANGELOG; the publish job builds and tests again first.
+#
+# How to call it, from the repo's Release:
+#
+#   on:
+#     push:
+#       branches: [main, 'release/*.x']
+#
+#   permissions:
+#     contents: write
+#     pull-requests: write
+#     issues: write
+#
+#   concurrency:
+#     group: release-${{ github.ref }}
+#
+#   jobs:
+#     release-please:
+#       uses: JorgeCostaMacia/github-workflows/.github/workflows/github-release-please.yml@v3
+#
+#     publish:
+#       needs: release-please
+#       if: needs.release-please.outputs.release_created == 'true'
+#       ...
+#
+# A push to a release/<major>.x branch opens the release pull request of that old major against that branch.
+#
+# What the calling repo needs:
+#   - The permissions above: release-please pushes its branch, opens the pull request, labels it ("autorelease:
+#     pending", then "tagged") and creates the tag and the Release.
+#   - The setting "Allow GitHub Actions to create and approve pull requests" (Settings > Actions > General).
+#   - googleapis/release-please-action among the allowed actions, when the repo allows only selected ones.
+#   - A ruleset on the tags v* that blocks updates and deletions but not creations: the run's token creates the tag.
+#   - release-please-config.json, with every commit type in the changelog, in the groups of the changelog skill:
+#
+#       {
+#         "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+#         "packages": {
+#           ".": {
+#             "release-type": "simple",
+#             "changelog-sections": [
+#               { "type": "feat", "section": "Added" },
+#               { "type": "fix", "section": "Fixed" },
+#               { "type": "perf", "section": "Changed" },
+#               { "type": "revert", "section": "Changed" },
+#               { "type": "deps", "section": "Maintenance" },
+#               { "type": "build", "section": "Maintenance" },
+#               { "type": "ci", "section": "Maintenance" },
+#               { "type": "docs", "section": "Maintenance" },
+#               { "type": "test", "section": "Maintenance" },
+#               { "type": "refactor", "section": "Maintenance" },
+#               { "type": "style", "section": "Maintenance" },
+#               { "type": "chore", "section": "Maintenance" }
+#             ]
+#           }
+#         }
+#       }
+#
+#     release-type is "node" for an npm package (it bumps package.json). Other files go in extra-files: a .NET
+#     library's VersionPrefix is { "type": "xml", "path": "Directory.Build.props", "xpath": "//VersionPrefix" }, and
+#     the plugins of a Claude Code marketplace are { "type": "json", "path": ".claude-plugin/marketplace.json",
+#     "jsonpath": "$.plugins[*].version" }.
+#   - .release-please-manifest.json with the last released version, { ".": "1.4.0" }, and its tag v1.4.0 on GitHub:
+#     release-please starts from there.
+#   - Pull requests merged with squash and their description as the body (squash_merge_commit_message: PR_BODY):
+#     every commit on main is one change, and a commit list in the body would count as more changes.
+#
+# A breaking change explains what to do in the BREAKING CHANGE footer of its pull request: that text is the
+# "BREAKING CHANGES" section of the entry. To fix the entry of a merged pull request, edit its description with a
+# BEGIN_COMMIT_OVERRIDE ... END_COMMIT_OVERRIDE block; the next run rewrites the release pull request.
+name: github-release-please
+
+on:
+  workflow_call:
+    outputs:
+      release_created:
+        description: "'true' when this run created a release."
+        value: ${{ jobs.release-please.outputs.release_created }}
+      tag_name:
+        description: The tag of the release, vX.Y.Z, when this run created one.
+        value: ${{ jobs.release-please.outputs.tag_name }}
+      version:
+        description: The version of the release, X.Y.Z, when this run created one.
+        value: ${{ jobs.release-please.outputs.version }}
+      sha:
+        description: The commit that the tag points at, when this run created a release.
+        value: ${{ jobs.release-please.outputs.sha }}
+
+jobs:
+  release-please:
+    name: Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Only what release-please needs, even when the caller grants more.
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
+      sha: ${{ steps.release.outputs.sha }}
+    steps:
+      # It works through the GitHub API, so no checkout. target-branch is the branch that was pushed: main, or a
+      # release/<major>.x branch of an old major.
+      - name: release-please
+        id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          target-branch: ${{ github.ref_name }}
