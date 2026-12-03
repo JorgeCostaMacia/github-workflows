@@ -18,7 +18,7 @@
 #
 #   jobs:
 #     git-workflow:
-#       uses: JorgeCostaMacia/github-workflows/.github/workflows/github-pull-request.yml@v3
+#       uses: JorgeCostaMacia/github-workflows/.github/workflows/github-pull-request.yml@v4
 #
 # What the calling repo needs:
 #   - The `edited` type in its trigger, so that a new title is checked again.

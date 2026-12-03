@@ -16,9 +16,8 @@ Called by [ddd-dotnet](https://github.com/JorgeCostaMacia/ddd-dotnet), [quartz-d
 | Workflow | What it does |
 | --- | --- |
 | [claude-plugin-validate](.github/workflows/claude-plugin-validate.yml) | `claude plugin validate .` of a Claude Code marketplace and its plugins, with the Claude Code CLI pinned in this repository |
-| [dotnet-build-nuget](.github/workflows/dotnet-build-nuget.yml) | Convention guards, restore, build, format check, test and pack of a library repo, as the `nuget` artifact |
+| [dotnet-build-nuget](.github/workflows/dotnet-build-nuget.yml) | Convention guards, restore, build, format check, test and pack of a library repo, as the `nuget` artifact, with the version in its files or the prerelease `X.Y.Z-dev.<run>` |
 | [github-pull-request](.github/workflows/github-pull-request.yml) | The checks of every pull request in a repository that follows `git-workflow`: a Conventional Commit title |
-| [github-release](.github/workflows/github-release.yml) | The GitHub Release of the pushed `vX.Y.Z` tag, its notes the tag's section of the CHANGELOG (GitHub's generated notes when there is none), for the repositories that do not release with release-please yet |
 | [github-release-please](.github/workflows/github-release-please.yml) | The release with release-please: the release pull request with the version bump and the CHANGELOG entry, then the tag and the GitHub Release when it merges, with outputs for the caller's publish |
 
 Each workflow documents itself: its header says what it does, how to call it and what the calling repo needs. `pull-request.yml` and `release.yml` are not among them: they are this repository's own, and call `github-pull-request` and `github-release-please` from the same commit.
@@ -28,27 +27,31 @@ Each workflow documents itself: its header says what it does, how to call it and
 > [!NOTE]
 > The SHAs that pin the actions in these examples are examples. Dependabot does not update this README: when you copy an example, pin the current release of each action.
 
-The **Develop**, **Main** and **Release** examples below serve the library repositories that do not release with release-please yet: they still have `develop`. Such a library keeps these three small workflows. A library that supports several .NET versions passes their SDKs in `dotnet-version`. **Develop** is the gate:
+Every caller follows `git-workflow`: pull requests into `main`, and release-please for the releases. Each repository has two small workflows, **Pull request** and **Release**.
+
+**Pull request** checks every pull request. GitHub names each check after the caller's job and the called job (`git-workflow / Title`, `build / build`, `claude-plugin / Validate`): those are the names that the ruleset of `main` requires. A library adds the `build` job, its gate. A library that supports several .NET versions passes their SDKs in `dotnet-version`:
 
 ```yaml
-name: Develop
+name: Pull request
 
 on:
-  push:
-    branches: [ "develop" ]
   pull_request:
-    branches: [ "develop", "main" ]
+    branches: [main, 'release/*.x']
+    types: [opened, edited, reopened, synchronize]
 
 permissions:
   contents: read
 
 concurrency:
-  group: develop-${{ github.ref }}
+  group: pull-request-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
+  git-workflow:
+    uses: JorgeCostaMacia/github-workflows/.github/workflows/github-pull-request.yml@v4
+
   build:
-    uses: JorgeCostaMacia/github-workflows/.github/workflows/dotnet-build-nuget.yml@v3
+    uses: JorgeCostaMacia/github-workflows/.github/workflows/dotnet-build-nuget.yml@v4
     with:
       solution: my-library.slnx
       # Both targets build and test: the net10.0 tests need the .NET 10 runtime, which its SDK brings.
@@ -57,30 +60,68 @@ jobs:
         11.0.x
 ```
 
-**Main** builds the same way and pushes the packages to nuget.org. The push is the caller's own job, because the Trusted Publishing policy on nuget.org names the repo's `main.yml` and its `nuget` environment. That environment accepts only `main`, and each publish shows under Deployments:
+A Claude Code marketplace adds a `claude-plugin` job instead of `build`. The marketplace needs no `package.json`: the Claude Code CLI is pinned here, in the lockfile of the [claude-plugin-validate action](.github/actions/claude-plugin-validate). Locally, run `claude plugin validate .` with the Claude Code that you have installed.
 
 ```yaml
-name: Main
+  claude-plugin:
+    uses: JorgeCostaMacia/github-workflows/.github/workflows/claude-plugin-validate.yml@v4
+```
+
+**Release** runs on each push to `main`. release-please keeps the release pull request up to date, and when the person merges it, the same run creates the tag and the GitHub Release. The [workflow's header](.github/workflows/github-release-please.yml) lists the settings and the `release-please-config.json` that it needs. A repository that publishes nothing, such as a marketplace, has only this job:
+
+```yaml
+name: Release
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [main, 'release/*.x']
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  release-please:
+    uses: JorgeCostaMacia/github-workflows/.github/workflows/github-release-please.yml@v4
+```
+
+A library builds and publishes in the same run, after release-please. When the run created no release, it publishes the prerelease `X.Y.Z-dev.<run>` of what was merged. When it created one (the merge of the release pull request), it publishes the stable version. The push to nuget.org is the library's own job, because the Trusted Publishing policy on nuget.org names the library's `release.yml` and its `nuget` environment. That environment accepts only `main` and `release/*.x`, and each publish shows under Deployments:
+
+```yaml
+name: Release
+
+on:
+  push:
+    branches: [main, 'release/*.x']
 
 permissions:
   contents: read
 
 concurrency:
-  group: main
+  group: release-${{ github.ref }}
 
 jobs:
+  release-please:
+    uses: JorgeCostaMacia/github-workflows/.github/workflows/github-release-please.yml@v4
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+
   build:
-    uses: JorgeCostaMacia/github-workflows/.github/workflows/dotnet-build-nuget.yml@v3
+    needs: release-please
+    uses: JorgeCostaMacia/github-workflows/.github/workflows/dotnet-build-nuget.yml@v4
     with:
       solution: my-library.slnx
-      # Both targets build and test: the net10.0 tests need the .NET 10 runtime, which its SDK brings.
       dotnet-version: |
         10.0.x
         11.0.x
+      # No release in this run: the prerelease X.Y.Z-dev.<run>. The merge of the release pull request: X.Y.Z.
+      prerelease: ${{ needs.release-please.outputs.release_created != 'true' }}
 
   publish:
     needs: build
@@ -103,81 +144,11 @@ jobs:
         with:
           user: JorgeCostaMacia
       # One push for every package (the shell expands the list; each .snupkg goes with its .nupkg).
-      # --skip-duplicate: a version already on nuget.org is left as it is, so a push to main that did not move the
-      # version publishes nothing.
+      # --skip-duplicate: a version already on nuget.org is left as it is, so a rerun publishes nothing new.
       - name: Push NuGet
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: dotnet nuget push nuget/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
-```
-
-**Release** calls `github-release`, which creates the GitHub Release of each `vX.Y.Z` tag that the GitFlow finish pushes. Its notes are the tag's section of the library's `CHANGELOG.md` (`## 1.2.0`, one paragraph per line). A repository that releases with release-please does not use it (below).
-
-```yaml
-name: Release
-
-on:
-  push:
-    tags:
-      - 'v*.*.*'
-
-permissions:
-  contents: write
-
-jobs:
-  release:
-    uses: JorgeCostaMacia/github-workflows/.github/workflows/github-release.yml@v3
-```
-
-A repository that follows `git-workflow` (pull requests into `main`) checks each of them with **Pull request**. GitHub names the check `git-workflow / Title`, after the caller's job: that is the name that the ruleset of `main` requires. A repository that still has `develop` can call it too, for its pull requests to `main`: it checks only the title, not the source branch.
-
-```yaml
-name: Pull request
-
-on:
-  pull_request:
-    branches: [main, 'release/*.x']
-    types: [opened, edited, reopened, synchronize]
-
-permissions:
-  contents: read
-
-concurrency:
-  group: pull-request-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
-jobs:
-  git-workflow:
-    uses: JorgeCostaMacia/github-workflows/.github/workflows/github-pull-request.yml@v3
-```
-
-A Claude Code marketplace adds a `claude-plugin` job to the same workflow, and its ruleset requires `claude-plugin / Validate`. The marketplace needs no `package.json`: the Claude Code CLI is pinned here, in the lockfile of the [claude-plugin-validate action](.github/actions/claude-plugin-validate). Locally, run `claude plugin validate .` with the Claude Code that you have installed.
-
-```yaml
-  claude-plugin:
-    uses: JorgeCostaMacia/github-workflows/.github/workflows/claude-plugin-validate.yml@v3
-```
-
-A repository that releases with release-please replaces its **Release** on tags with one on pushes to `main`. Its next jobs build and publish, or deploy, only when the run created a release. The [workflow's header](.github/workflows/github-release-please.yml) lists the settings and the `release-please-config.json` that it needs.
-
-```yaml
-name: Release
-
-on:
-  push:
-    branches: [main, 'release/*.x']
-
-permissions:
-  contents: write
-  pull-requests: write
-  issues: write
-
-concurrency:
-  group: release-${{ github.ref }}
-
-jobs:
-  release-please:
-    uses: JorgeCostaMacia/github-workflows/.github/workflows/github-release-please.yml@v3
 ```
 
 ## Trying a change
@@ -188,7 +159,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow, the release and how to 
 
 ## Versioning
 
-Every release is a `vX.Y.Z` tag with its GitHub Release, which release-please creates. After each release, the owner moves the major tag, `v3`, which callers pin (`@v3`): a compatible change reaches them with no change on their side, and a breaking one gets a new major. What a version asks of the repositories that call it is in [CHANGELOG.md](CHANGELOG.md).
+Every release is a `vX.Y.Z` tag with its GitHub Release, which release-please creates. After each release, the owner moves the major tag, `v4`, which callers pin (`@v4`): a compatible change reaches them with no change on their side, and a breaking one gets a new major. What a version asks of the repositories that call it is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Contact
 

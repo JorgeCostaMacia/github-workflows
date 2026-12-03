@@ -3,28 +3,34 @@
 # Steps, in order: convention guards, restore, build, format check, test, pack, and the "nuget" artifact
 # (the .nupkg files), which is what the caller's publish job pushes to nuget.org.
 #
-# Develop calls it alone, as the gate. Main calls it and then pushes the artifact in a job of its own: the push
-# stays in the caller because nuget.org's Trusted Publishing policy names the caller's workflow file.
+# The caller's Pull request calls it alone, as the gate. The caller's Release calls it on each push to main, after
+# github-release-please, and then pushes the artifact in a job of its own: the push stays in the caller because
+# nuget.org's Trusted Publishing policy names the caller's workflow file. When that run created no release, Release
+# asks for the prerelease X.Y.Z-dev.<run> (git-workflow); when it created one, for the stable version in the files.
 #
 # How to call it:
 #
 #   jobs:
 #     build:
-#       uses: JorgeCostaMacia/github-workflows/.github/workflows/dotnet-build-nuget.yml@v3
+#       uses: JorgeCostaMacia/github-workflows/.github/workflows/dotnet-build-nuget.yml@v4
 #       with:
 #         solution: my-library.slnx
 #         dotnet-version: |           # optional, 10.0.x by default; several when the tests run on several
 #           10.0.x
 #           11.0.x
 #         configuration: Release      # optional, Release by default; the build, test and pack configuration
+#         prerelease: true            # optional, false by default; packs X.Y.Z-dev.<run> instead of X.Y.Z
 #
 # What the calling repo needs:
-#   - The package versions in its own build settings (VersionPrefix): pack reads them, the workflow does not.
+#   - One VersionPrefix in the root Directory.Build.props, for every package, and no <Version> in a project: pack
+#     reads it. A prerelease takes X.Y.Z from it, or its next patch when the tag vX.Y.Z already exists, so the
+#     prerelease sorts above the last release. It changes no file: the build and the pack get the version as
+#     properties, and <run> is the run number of the caller's workflow.
 #   - IsPackable only on the projects that are packages: pack runs on the whole solution, and the test
 #     projects must say IsPackable false.
 #   - `*.cs text eol=crlf` in .gitattributes: the runner checks out LF otherwise, and the format check
 #     flags every file.
-#   - If it allows only selected actions: GitHub's and `JorgeCostaMacia/*`, plus `NuGet/login` for Main's publish job.
+#   - If it allows only selected actions: GitHub's and `JorgeCostaMacia/*`, plus `NuGet/login` for the publish job.
 name: dotnet-build-nuget
 
 on:
@@ -42,6 +48,10 @@ on:
         description: Build configuration
         type: string
         default: Release
+      prerelease:
+        description: Pack the prerelease X.Y.Z-dev.<run> instead of the version in the files
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -91,14 +101,40 @@ jobs:
         with:
           dotnet-version: ${{ inputs.dotnet-version }}
 
+      # The prerelease version, before the build, so the assemblies carry it too. X.Y.Z is the VersionPrefix of the
+      # root Directory.Build.props; when its tag already exists, that version is out, and the next patch follows it.
+      # Only a 404 means that the tag does not exist: any other answer stops the run, because a guess could publish a
+      # prerelease that sorts below the last release.
+      - name: Prerelease version
+        if: inputs.prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_number }}
+        run: |
+          version=$(sed -n 's:.*<VersionPrefix>\(.*\)</VersionPrefix>.*:\1:p' Directory.Build.props | head -n 1)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The root Directory.Build.props has no VersionPrefix X.Y.Z (found '$version')."
+            exit 1
+          fi
+          status=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/git/ref/tags/v$version")
+          case "$status" in
+            200) IFS=. read -r major minor patch <<< "$version"; version="$major.$minor.$((patch + 1))" ;;
+            404) ;;
+            *) echo "::error::GitHub answered $status for the tag v$version."; exit 1 ;;
+          esac
+          echo "VERSION_ARGS=-p:VersionPrefix=$version -p:VersionSuffix=dev.$RUN" >> "$GITHUB_ENV"
+          echo "Prerelease $version-dev.$RUN"
+
       # nuget.org only: the libraries consume nothing private, so there is no credential to pass.
       - name: Restore
         run: dotnet restore "$SOLUTION"
 
       # Warnings as errors and the NuGet vulnerability audit live in the repo's build settings, so a warning
-      # or a vulnerable dependency fails here without a step of its own.
+      # or a vulnerable dependency fails here without a step of its own. VERSION_ARGS is empty unless the step
+      # above set the prerelease version; it is not quoted, so that it splits into its two properties.
       - name: Build
-        run: dotnet build "$SOLUTION" -c "$CONFIGURATION" --no-restore
+        run: dotnet build "$SOLUTION" -c "$CONFIGURATION" --no-restore $VERSION_ARGS
 
       # Fails if dotnet format would change any file: the code is committed already formatted.
       - name: Format
@@ -107,9 +143,10 @@ jobs:
       - name: Test
         run: dotnet test "$SOLUTION" -c "$CONFIGURATION" --no-build
 
-      # Packs what was just built and tested, with the version the repo's build settings give the packages.
+      # Packs what was just built and tested, with the version the repo's build settings give the packages, or the
+      # prerelease version.
       - name: Pack
-        run: dotnet pack "$SOLUTION" -c "$CONFIGURATION" --no-build -o nuget
+        run: dotnet pack "$SOLUTION" -c "$CONFIGURATION" --no-build -o nuget $VERSION_ARGS
 
       # The "nuget" artifact holds the .nupkg and .snupkg files, for the caller's job that pushes them.
       - name: Upload nuget artifact

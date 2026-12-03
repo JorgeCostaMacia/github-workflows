@@ -2,14 +2,14 @@
 # `claude plugin validate .`.
 #
 # The Claude Code CLI is pinned here, in the lockfile of the claude-plugin-validate action, not in the calling repo.
-# The action comes from this repository at the commit that runs (`$/`), so a caller on @v3 gets the CLI of that v3.
+# The action comes from this repository at the commit that runs (`$/`), so a caller on @v4 gets the CLI of that v4.
 # The CLI waits out minimumReleaseAge, nothing is installed outside the lockfile, and no dependency build script runs.
 #
 # How to call it, from the repo's Pull request workflow:
 #
 #   jobs:
 #     claude-plugin:
-#       uses: JorgeCostaMacia/github-workflows/.github/workflows/claude-plugin-validate.yml@v3
+#       uses: JorgeCostaMacia/github-workflows/.github/workflows/claude-plugin-validate.yml@v4
 #
 # What the calling repo needs:
 #   - A `.claude-plugin/marketplace.json` at its root. No package.json: locally, run `claude plugin validate .` with
