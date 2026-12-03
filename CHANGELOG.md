@@ -1,6 +1,6 @@
 # Changelog
 
-Every released version, newest first. Each entry starts with what a repository that calls these workflows has to do, when there is something, then lists every change.
+Every released version, newest first. Each entry starts with what a repository that calls these workflows has to do, when there is something, then lists every change that reaches them. Changes to the docs, CI, tests or build alone are not listed.
 
 ## [3.1.0](https://github.com/JorgeCostaMacia/github-workflows/compare/v3.0.0...v3.1.0) (2026-12-03)
 
