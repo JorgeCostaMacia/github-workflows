@@ -15,7 +15,7 @@ The title of each merged pull request (a Conventional Commit) sets how the versi
 
 ## Changelog
 
-[CHANGELOG.md](CHANGELOG.md) has an entry for every version (the `changelog` skill). release-please writes it in the release pull request: one line for each merged pull request, its title, in the groups of `release-please-config.json`. What a calling repository has to do comes from the `BREAKING CHANGE:` paragraph of each breaking pull request. The GitHub Release takes the entry as its notes.
+[CHANGELOG.md](CHANGELOG.md) has an entry for every version. release-please writes it in the release pull request: one line for each merged pull request, its title, in the groups of `release-please-config.json`. What a calling repository has to do comes from the `BREAKING CHANGE:` paragraph of each breaking pull request. The GitHub Release takes the entry as its notes.
 
 ## Releasing
 

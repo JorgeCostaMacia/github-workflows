@@ -44,7 +44,7 @@
 #   - The setting "Allow GitHub Actions to create and approve pull requests" (Settings > Actions > General).
 #   - googleapis/release-please-action among the allowed actions, when the repo allows only selected ones.
 #   - A ruleset on the tags v* that blocks updates and deletions but not creations: the run's token creates the tag.
-#   - release-please-config.json, with every commit type in the groups of the changelog skill, the maintenance ones hidden:
+#   - release-please-config.json, with every commit type in a changelog group, the maintenance ones hidden:
 #
 #       {
 #         "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
