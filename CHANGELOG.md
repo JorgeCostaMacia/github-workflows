@@ -5,3 +5,15 @@ Every released version, newest first. Each entry starts with what a repository t
 ## 3.0.0
 
 This repository starts a new history at 3.0.0, and the tags `v1` and `v2` are gone. Every caller pins `@v3`: change `@v1` or `@v2` to `@v3` in each `uses:` of this repository. A repository that still has `develop` gets the pull request checks for `main` only: `github-pull-request` no longer checks the source branch.
+
+### Added
+
+- `claude-plugin-validate`: `claude plugin validate .` of a Claude Code marketplace and its plugins, with the Claude Code CLI pinned in this repository.
+- `dotnet-build-nuget`: convention guards, restore, build, format check, test and pack of a .NET library repository, as the `nuget` artifact.
+- `github-pull-request`: the check of every pull request in a repository that follows `git-workflow`, a Conventional Commit title (`Title`).
+- `github-release`: the GitHub Release of the pushed `vX.Y.Z` tag, its notes the tag's section of the caller's `CHANGELOG.md`.
+- `github-release-please`: the release with release-please, the release pull request, then the tag and the GitHub Release when it merges, with outputs for the caller's publish.
+
+### Removed
+
+- The `Source branch` check of `github-pull-request`: it no longer checks that a pull request to `main` comes from `develop` or `hotfix/*`.

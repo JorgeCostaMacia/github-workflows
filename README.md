@@ -9,7 +9,7 @@
 [![License](https://img.shields.io/github/license/JorgeCostaMacia/github-workflows.svg)](LICENSE.txt)
 [![Release](https://github.com/JorgeCostaMacia/github-workflows/actions/workflows/release.yml/badge.svg)](https://github.com/JorgeCostaMacia/github-workflows/actions/workflows/release.yml)
 
-Called by [ddd-dotnet](https://github.com/JorgeCostaMacia/ddd-dotnet), [quartz-dotnet](https://github.com/JorgeCostaMacia/quartz-dotnet), [serilog-dotnet](https://github.com/JorgeCostaMacia/serilog-dotnet), [bus-dotnet](https://github.com/JorgeCostaMacia/bus-dotnet), [bus-kafka-dotnet](https://github.com/JorgeCostaMacia/bus-kafka-dotnet), [bus-rabbitmq-dotnet](https://github.com/JorgeCostaMacia/bus-rabbitmq-dotnet) and [http-dotnet](https://github.com/JorgeCostaMacia/http-dotnet), and by [agent-harness](https://github.com/JorgeCostaMacia/agent-harness), [code-harness](https://github.com/JorgeCostaMacia/code-harness), [agent-settings](https://github.com/JorgeCostaMacia/agent-settings) and [agent-backlog](https://github.com/JorgeCostaMacia/agent-backlog). Public so that those public repos can call it; it is built for them, and nothing here is supported for anyone else.
+Called by [ddd-dotnet](https://github.com/JorgeCostaMacia/ddd-dotnet), [quartz-dotnet](https://github.com/JorgeCostaMacia/quartz-dotnet), [serilog-dotnet](https://github.com/JorgeCostaMacia/serilog-dotnet), [bus-dotnet](https://github.com/JorgeCostaMacia/bus-dotnet), [bus-kafka-dotnet](https://github.com/JorgeCostaMacia/bus-kafka-dotnet), [bus-rabbitmq-dotnet](https://github.com/JorgeCostaMacia/bus-rabbitmq-dotnet) and [http-dotnet](https://github.com/JorgeCostaMacia/http-dotnet), and by [agent-harness](https://github.com/JorgeCostaMacia/agent-harness), [code-harness](https://github.com/JorgeCostaMacia/code-harness), [agent-settings](https://github.com/JorgeCostaMacia/agent-settings) and the private `agent-backlog`. It is public so that the public ones among them can call it. It is built for them, and nothing here is supported for anyone else.
 
 ## Workflows
 
@@ -18,14 +18,17 @@ Called by [ddd-dotnet](https://github.com/JorgeCostaMacia/ddd-dotnet), [quartz-d
 | [claude-plugin-validate](.github/workflows/claude-plugin-validate.yml) | `claude plugin validate .` of a Claude Code marketplace and its plugins, with the Claude Code CLI pinned in this repository |
 | [dotnet-build-nuget](.github/workflows/dotnet-build-nuget.yml) | Convention guards, restore, build, format check, test and pack of a library repo, as the `nuget` artifact |
 | [github-pull-request](.github/workflows/github-pull-request.yml) | The checks of every pull request in a repository that follows `git-workflow`: a Conventional Commit title |
-| [github-release](.github/workflows/github-release.yml) | The GitHub Release of the pushed `vX.Y.Z` tag, its notes the tag's section of the CHANGELOG (GitHub's generated notes when there is none) |
+| [github-release](.github/workflows/github-release.yml) | The GitHub Release of the pushed `vX.Y.Z` tag, its notes the tag's section of the CHANGELOG (GitHub's generated notes when there is none), for the repositories that do not release with release-please yet |
 | [github-release-please](.github/workflows/github-release-please.yml) | The release with release-please: the release pull request with the version bump and the CHANGELOG entry, then the tag and the GitHub Release when it merges, with outputs for the caller's publish |
 
-Each workflow documents itself: its header says what it does, how to call it and what the calling repo needs. `pull-request.yml` and `release.yml` are not among them: they are this repository's own, and call `github-pull-request` and `github-release` from the same commit.
+Each workflow documents itself: its header says what it does, how to call it and what the calling repo needs. `pull-request.yml` and `release.yml` are not among them: they are this repository's own, and call `github-pull-request` and `github-release-please` from the same commit.
 
 ## Calling them
 
-A library repo keeps three small workflows, and **Pull request** (below) once it follows `git-workflow`. A library that supports several .NET versions passes their SDKs in `dotnet-version`. **Develop** is the gate:
+> [!NOTE]
+> The SHAs that pin the actions in these examples are examples. Dependabot does not update this README: when you copy an example, pin the current release of each action.
+
+The **Develop**, **Main** and **Release** examples below serve the library repositories that do not release with release-please yet: they still have `develop`. Such a library keeps these three small workflows. A library that supports several .NET versions passes their SDKs in `dotnet-version`. **Develop** is the gate:
 
 ```yaml
 name: Develop
@@ -108,7 +111,7 @@ jobs:
         run: dotnet nuget push nuget/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
 ```
 
-**Release** records each `vX.Y.Z` tag pushed after a release (the `git-workflow` release, or the GitFlow finish in the libraries that have not moved yet), its notes the tag's section of the library's `CHANGELOG.md` (`## 1.2.0`, one paragraph per line):
+**Release** calls `github-release`, which creates the GitHub Release of each `vX.Y.Z` tag that the GitFlow finish pushes. Its notes are the tag's section of the library's `CHANGELOG.md` (`## 1.2.0`, one paragraph per line). A repository that releases with release-please does not use it (below).
 
 ```yaml
 name: Release
@@ -126,7 +129,7 @@ jobs:
     uses: JorgeCostaMacia/github-workflows/.github/workflows/github-release.yml@v3
 ```
 
-A repository that follows `git-workflow` (pull requests into `main`) checks each of them with **Pull request**. GitHub names the check `git-workflow / Title`, after the caller's job: that is the name that the ruleset of `main` requires. A repository that still has `develop` stays on `@v1`, which also checks that a pull request to `main` comes from `develop` or `hotfix/*`.
+A repository that follows `git-workflow` (pull requests into `main`) checks each of them with **Pull request**. GitHub names the check `git-workflow / Title`, after the caller's job: that is the name that the ruleset of `main` requires. A repository that still has `develop` can call it too, for its pull requests to `main`: it checks only the title, not the source branch.
 
 ```yaml
 name: Pull request
@@ -179,13 +182,13 @@ jobs:
 
 ## Trying a change
 
-There is nothing to build here: a workflow only really runs when a repository calls it. Before a change merges, a caller's branch pins this repository's branch of the change (`@feature/<name>`) instead of the major tag, and its own workflows run it.
+There is nothing to build here: a workflow only really runs when a repository calls it. Before a change merges, a caller's branch pins this repository's branch of the change (`@<name>-<YYYYMMDDHHmm>`) instead of the major tag, and its own workflows run it.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow, the release and how to try a change before it, and [AGENTS.md](AGENTS.md) for how the repository is put together.
 
 ## Versioning
 
-Every release is a `vX.Y.Z` tag with its GitHub Release, and moves the major tag, `v3`, which callers pin (`@v3`): a compatible change reaches them with no change on their side, and a breaking one gets a new major. What a version asks of the repositories that call it is in [CHANGELOG.md](CHANGELOG.md).
+Every release is a `vX.Y.Z` tag with its GitHub Release, which release-please creates. After each release, the owner moves the major tag, `v3`, which callers pin (`@v3`): a compatible change reaches them with no change on their side, and a breaking one gets a new major. What a version asks of the repositories that call it is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Contact
 

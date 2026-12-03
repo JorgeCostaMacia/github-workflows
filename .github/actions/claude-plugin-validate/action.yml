@@ -15,11 +15,21 @@ runs:
   steps:
     # pnpm/action-setup reads packageManager from a path relative to the workspace, so give it the path from the
     # workspace to this action.
+    #
+    # The Node version is the one that pnpm-lock.yaml resolves for devEngines.runtime (node@runtime:X.Y.Z), so the
+    # lockfile is its only source. pnpm installs that runtime in node_modules, but the validate step runs `node` from
+    # the PATH, which setup-node gives, with the same version.
     - name: Locate the action
       id: locate
       shell: bash
       run: |
         echo "package-json=$(realpath --relative-to="$GITHUB_WORKSPACE" "$GITHUB_ACTION_PATH/package.json")" >> "$GITHUB_OUTPUT"
+        node_version=$(awk -F: '/^  node@runtime:[0-9.]+:$/ { print $2; exit }' "$GITHUB_ACTION_PATH/pnpm-lock.yaml")
+        if [ -z "$node_version" ]; then
+          echo "::error::pnpm-lock.yaml names no node@runtime version: run pnpm install in the action's folder."
+          exit 1
+        fi
+        echo "node-version=$node_version" >> "$GITHUB_OUTPUT"
 
     - name: Set up pnpm
       uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -29,7 +39,7 @@ runs:
     - name: Set up Node
       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
-        node-version: 26.x
+        node-version: ${{ steps.locate.outputs.node-version }}
 
     # Frozen: a lockfile that does not match package.json fails the run.
     - name: Install the Claude Code CLI
@@ -41,6 +51,9 @@ runs:
       shell: bash
       run: pnpm audit --dir "$GITHUB_ACTION_PATH"
 
+    # DISABLE_AUTOUPDATER: the CLI never updates itself in the run, so it stays the version of the lockfile.
     - name: Validate the marketplace and its plugins
       shell: bash
+      env:
+        DISABLE_AUTOUPDATER: 1
       run: node "$GITHUB_ACTION_PATH/node_modules/@anthropic-ai/claude-code/cli-wrapper.cjs" plugin validate .
