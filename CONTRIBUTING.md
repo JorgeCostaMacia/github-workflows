@@ -11,7 +11,7 @@ The version is the tag. `.release-please-manifest.json` holds the last released 
 - **`vX.Y.Z`** is the release. release-please creates it with its GitHub Release (`release.yml`) when the person merges the release pull request. It never moves: a mistake is fixed with the next version.
 - **`vX`**, the major tag, is the one callers pin (`@v3`). After every release, the owner moves it to the commit of the new `vX.Y.Z`. It is the only tag that ever moves, and the only push that needs `--force`.
 
-The title of each merged pull request (a Conventional Commit) sets how the version grows: a breaking change (`!`) is a major, a `feat` a minor, and any other type a patch. A change that renames or removes a workflow, an input or an output, or that adds a required input, is a breaking change. Its title has `!`, and its description ends with the `BREAKING CHANGE:` paragraph: what a caller has to do. A new major gets its own major tag, and the previous one stays where it was until every repository has moved off it.
+The title of each merged pull request (a Conventional Commit) sets how the version grows: a breaking change (`!`) is a major, a `feat` a minor, and a `fix`, `perf` or `revert` a patch. The other types (`docs`, `ci`, `chore`…) make no release. A change that renames or removes a workflow, an input or an output, or that adds a required input, is a breaking change. Its title has `!`, and its description ends with the `BREAKING CHANGE:` paragraph: what a caller has to do. A new major gets its own major tag, and the previous one stays where it was until every repository has moved off it.
 
 ## Changelog
 
@@ -19,7 +19,7 @@ The title of each merged pull request (a Conventional Commit) sets how the versi
 
 ## Releasing
 
-The person decides when to release, by merging the release pull request, `chore(main): release X.Y.Z`. release-please opens or updates it after every merge to `main`. A release pull request that holds only maintenance stays open until the person wants a release. When it merges, `release.yml` creates the tag `vX.Y.Z` and its GitHub Release.
+The person decides when to release, by merging the release pull request, `chore(main): release X.Y.Z`. release-please opens or updates it after every merge that makes a release, and it stays open until the person wants a release. When it merges, `release.yml` creates the tag `vX.Y.Z` and its GitHub Release.
 
 Then the owner moves the major tag by hand, to the commit of the new release (not to the `vX.Y.Z` tag). Replace `v3.X.Y` with the new version:
 

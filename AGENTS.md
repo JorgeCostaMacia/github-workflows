@@ -18,7 +18,7 @@ All in `.github/workflows/`, flat, since GitHub does not allow reusable workflow
 
 Two files beside them are this repository's own, not `workflow_call`:
 
-- `pull-request.yml` — the checks of every pull request to `main`, by calling `github-pull-request` from the same commit.
+- `pull-request.yml` — the checks of every pull request to `main` and to `release/<major>.x`, by calling `github-pull-request` from the same commit.
 - `release.yml` — the release of this repository, by calling `github-release-please` from the same commit on each push to `main`: the release pull request, then the tag `vX.Y.Z` and its GitHub Release when the person merges it. It never touches the major tag.
 
 `release-please-config.json` and `.release-please-manifest.json`, at the root, are the configuration of release-please and the last released version. `.github/CODEOWNERS` names the owner, whose review the ruleset of `main` requires.
@@ -43,7 +43,7 @@ The `protect-version-tags` ruleset covers `v*`: it blocks updates, deletions and
 
 ## CI
 
-`pull-request.yml` checks every pull request to `main` with `github-pull-request` from the same commit, so a change to it is checked on its own pull request. The ruleset of `main` requires `git-workflow / Title` and the review of the code owner. `release.yml` runs `github-release-please` from the same commit on each push to `main`. CodeQL (the repository's default setup, with the `actions` language) checks the workflows on every pull request and push. There is nothing to build. A workflow is only truly tried when a caller runs it, so before its pull request merges, a caller's branch pins the branch of the change and runs it (CONTRIBUTING.md).
+`pull-request.yml` checks every pull request to `main` and to `release/<major>.x` with `github-pull-request` from the same commit, so a change to it is checked on its own pull request. The ruleset of `main` requires `git-workflow / Title` and the review of the code owner. `release.yml` runs `github-release-please` from the same commit on each push to `main`. CodeQL (the repository's default setup, with the `actions` language) checks the workflows on every pull request and push. There is nothing to build. A workflow is only truly tried when a caller runs it, so before its pull request merges, a caller's branch pins the branch of the change and runs it (CONTRIBUTING.md).
 
 Before a pull request: `git diff --check`, and every workflow line at most 120 columns (except the commands and error messages that read better whole).
 
