@@ -2,6 +2,13 @@
 
 Every released version, newest first. Each entry starts with what a repository that calls these workflows has to do, when there is something, then lists every change that reaches them. Changes to the docs, CI, tests or build alone are not listed.
 
+## [4.2.1](https://github.com/JorgeCostaMacia/github-workflows/compare/v4.2.0...v4.2.1) (2026-12-08)
+
+
+### Fixed
+
+* refuse an override marker inside a line, and run the title check with no concurrency ([#14](https://github.com/JorgeCostaMacia/github-workflows/issues/14)) ([6dac8ff](https://github.com/JorgeCostaMacia/github-workflows/commit/6dac8ff264e034b2203f41080630265522d20935))
+
 ## [4.2.0](https://github.com/JorgeCostaMacia/github-workflows/compare/v4.1.0...v4.2.0) (2026-12-08)
 
 
