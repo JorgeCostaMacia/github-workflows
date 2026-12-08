@@ -17,7 +17,7 @@ Called by [ddd-dotnet](https://github.com/JorgeCostaMacia/ddd-dotnet), [quartz-d
 | --- | --- |
 | [claude-plugin-validate](.github/workflows/claude-plugin-validate.yml) | `claude plugin validate .` of a Claude Code marketplace and its plugins, with the Claude Code CLI pinned in this repository |
 | [dotnet-build-nuget](.github/workflows/dotnet-build-nuget.yml) | Convention guards, restore, build, format check, test and pack of a library repo, as the `nuget` artifact, with the version in its files or the prerelease `X.Y.Z-dev.<run>` |
-| [github-pull-request](.github/workflows/github-pull-request.yml) | The checks of every pull request in a repository that follows `git-workflow`: a Conventional Commit title |
+| [github-pull-request](.github/workflows/github-pull-request.yml) | The checks of every pull request in a repository that follows `git-workflow`: a Conventional Commit title, and a breaking change marked in the title and in the description |
 | [github-release-please](.github/workflows/github-release-please.yml) | The release with release-please: the release pull request with the version bump and the CHANGELOG entry, then the tag and the GitHub Release when it merges, with outputs for the caller's publish |
 
 Each workflow documents itself: its header says what it does, how to call it and what the calling repo needs. `pull-request.yml` and `release.yml` are not among them: they are this repository's own, and call `github-pull-request` and `github-release-please` from the same commit.
@@ -27,9 +27,11 @@ Each workflow documents itself: its header says what it does, how to call it and
 > [!NOTE]
 > The SHAs that pin the actions in these examples are examples. Dependabot does not update this README: when you copy an example, pin the current release of each action.
 
-Every caller follows `git-workflow`: pull requests into `main`, and release-please for the releases. Each repository has two small workflows, **Pull request** and **Release**.
+Every caller follows `git-workflow`: pull requests into `main`, and release-please for the releases. Each repository has three small workflows, **Pull request**, **Pull request code** and **Release**.
 
-**Pull request** checks every pull request. GitHub names each check after the caller's job and the called job (`git-workflow / Title`, `build / build`, `claude-plugin / Validate`): those are the names that the ruleset of `main` requires. A library adds the `build` job, its gate. A library that supports several .NET versions passes their SDKs in `dotnet-version`:
+GitHub names each check after the caller's job and the called job (`git-workflow / Title`, `build / build`, `claude-plugin / Validate`): those are the names that the ruleset of `main` requires. They do not depend on the workflow file, so a check can move from one file to another and keep its name.
+
+**Pull request** checks the title and the description of every pull request. It runs again when the person or an agent edits them (`edited`), and it has only that check, so an edit builds nothing:
 
 ```yaml
 name: Pull request
@@ -49,7 +51,26 @@ concurrency:
 jobs:
   git-workflow:
     uses: JorgeCostaMacia/github-workflows/.github/workflows/github-pull-request.yml@v4
+```
 
+**Pull request code** checks the code, only when it changes: no `edited`, and a concurrency group of its own. Do not move its jobs into Pull request behind an `if`: a skipped job counts as a passed check, and with `cancel-in-progress` an edit would cancel the build and leave a skipped one in its place. A library has the `build` job, its gate. A library that supports several .NET versions passes their SDKs in `dotnet-version`:
+
+```yaml
+name: Pull request code
+
+on:
+  pull_request:
+    branches: [main, 'release/*.x']
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-code-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
   build:
     uses: JorgeCostaMacia/github-workflows/.github/workflows/dotnet-build-nuget.yml@v4
     with:
@@ -60,7 +81,7 @@ jobs:
         11.0.x
 ```
 
-A Claude Code marketplace adds a `claude-plugin` job instead of `build`. The marketplace needs no `package.json`: the Claude Code CLI is pinned here, in the lockfile of the [claude-plugin-validate action](.github/actions/claude-plugin-validate). Locally, run `claude plugin validate .` with the Claude Code that you have installed.
+A Claude Code marketplace has a `claude-plugin` job instead of `build`. The marketplace needs no `package.json`: the Claude Code CLI is pinned here, in the lockfile of the [claude-plugin-validate action](.github/actions/claude-plugin-validate). Locally, run `claude plugin validate .` with the Claude Code that you have installed.
 
 ```yaml
   claude-plugin:

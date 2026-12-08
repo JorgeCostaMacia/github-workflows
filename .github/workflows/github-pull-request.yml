@@ -1,6 +1,9 @@
 # github-pull-request: the check that the git-workflow skill of agent-harness asks of every pull request.
 #
-# - Title: the title is a Conventional Commit, because a squash turns it into the commit on main.
+# - Title: the title is a Conventional Commit, because a squash turns it into the commit on main. A breaking change
+#   has both marks or neither: the `!` in the title and the `BREAKING CHANGE:` paragraph in the description.
+#   release-please makes a major from either one, and copies only that paragraph into the changelog: a `!` alone
+#   gives a major with nothing for the consumers to do, and the paragraph alone a major that the title hides.
 #
 # How to call it, from the repo's Pull request workflow:
 #
@@ -21,7 +24,9 @@
 #       uses: JorgeCostaMacia/github-workflows/.github/workflows/github-pull-request.yml@v4
 #
 # What the calling repo needs:
-#   - The `edited` type in its trigger, so that a new title is checked again.
+#   - The `edited` type in its trigger, so that a new title or description is checked again. An edit runs every job
+#     of that workflow, so the jobs that build or test the code go in a workflow of their own, without `edited`
+#     (README.md).
 #   - In the ruleset of main, the required check `git-workflow / Title`: GitHub names each check
 #     `<caller job> / <job>`. A caller job with another name changes that name.
 #
@@ -51,3 +56,23 @@ jobs:
             echo "::error::The title must be a Conventional Commit, type(scope): summary. Got: $TITLE"
             exit 1
           fi
+
+      # The footer is a line that starts with `BREAKING CHANGE:` or `BREAKING-CHANGE:`, as Conventional Commits
+      # writes it. The description can have Windows line endings, so they are removed first.
+      - name: Check that a breaking change has both marks
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          bang=false; footer=false
+          [[ "$TITLE" =~ ^[a-z]+(\([a-z0-9-]+\))?!: ]] && bang=true
+          grep -Eq '^BREAKING[ -]CHANGE: +[^ ]' <<< "${BODY//$'\r'/}" && footer=true
+          if [ "$bang" = true ] && [ "$footer" = false ]; then
+            echo "::error::The title has '!', so the description ends with a 'BREAKING CHANGE: <what to do>' paragraph."
+            exit 1
+          fi
+          if [ "$bang" = false ] && [ "$footer" = true ]; then
+            echo "::error::The description has a 'BREAKING CHANGE:' paragraph, so the title has '!' (type(scope)!: summary)."
+            exit 1
+          fi
+          echo "Breaking change: $bang"

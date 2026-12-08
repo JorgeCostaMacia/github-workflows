@@ -3,7 +3,8 @@
 # Steps, in order: convention guards, restore, build, format check, test, pack, and the "nuget" artifact
 # (the .nupkg files), which is what the caller's publish job pushes to nuget.org.
 #
-# The caller's Pull request calls it alone, as the gate. The caller's Release calls it on each push to main, after
+# The caller's Pull request code calls it alone, as the gate, in a workflow without the `edited` type: a new title
+# or description builds nothing (README.md). The caller's Release calls it on each push to main, after
 # github-release-please, and then pushes the artifact in a job of its own: the push stays in the caller because
 # nuget.org's Trusted Publishing policy names the caller's workflow file. When that run created no release, Release
 # asks for the prerelease X.Y.Z-dev.<run> (git-workflow); when it created one, for the stable version in the files.
@@ -72,6 +73,9 @@ jobs:
     env:
       SOLUTION: ${{ inputs.solution }}
       CONFIGURATION: ${{ inputs.configuration }}
+      # The .NET CLI sends no usage data from the run, and prints no welcome text.
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
     steps:
       # The token is not left in .git/config: restore, build and test run code from NuGet packages (their MSBuild
       # targets), and nothing here pushes.
