@@ -20,6 +20,12 @@
 #           11.0.x
 #         configuration: Release      # optional, Release by default; the build, test and pack configuration
 #         prerelease: true            # optional, false by default; packs X.Y.Z-dev.<run> instead of X.Y.Z
+#         ref: ${{ needs.release-please.outputs.sha }}  # optional; the commit to build, the pushed one by default
+#
+# Release passes `ref`, the commit of the release that its run created. A run that waits in the concurrency group
+# is replaced by a newer one; when the replaced run was the merge of the release pull request, the newer run creates
+# the release, but its pushed commit is a later one. `ref` builds X.Y.Z from the commit that the tag names. When the
+# run created no release, the output is empty, and the pushed commit is built.
 #
 # What the calling repo needs:
 #   - One VersionPrefix in the root Directory.Build.props, for every package, and no <Version> in a project: pack
@@ -52,6 +58,10 @@ on:
         description: Pack the prerelease X.Y.Z-dev.<run> instead of the version in the files
         type: boolean
         default: false
+      ref:
+        description: Commit to build, e.g. the sha of the release that the run created; empty builds the pushed commit
+        type: string
+        default: ''
 
 jobs:
   build:
@@ -67,6 +77,7 @@ jobs:
       # targets), and nothing here pushes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           clean: true
           persist-credentials: false
 

@@ -67,7 +67,7 @@ A Claude Code marketplace adds a `claude-plugin` job instead of `build`. The mar
     uses: JorgeCostaMacia/github-workflows/.github/workflows/claude-plugin-validate.yml@v4
 ```
 
-**Release** runs on each push to `main`. release-please keeps the release pull request up to date, and when the person merges it, the same run creates the tag and the GitHub Release. The [workflow's header](.github/workflows/github-release-please.yml) lists the settings and the `release-please-config.json` that it needs. A repository that publishes nothing, such as a marketplace, has only this job:
+**Release** runs on each push to `main`. release-please keeps the release pull request up to date, and when the person merges it, the same run creates the tag and the GitHub Release. The release pull request runs no checks, because the run's token opens it, so the person merges it with the bypass of the ruleset: `gh pr merge <number> --squash --admin`. The [workflow's header](.github/workflows/github-release-please.yml) lists the settings and the `release-please-config.json` that it needs. A repository that publishes nothing, such as a marketplace, has only this job:
 
 ```yaml
 name: Release
@@ -101,6 +101,9 @@ on:
 permissions:
   contents: read
 
+# One run at a time on each branch, never cancelled once it starts: a cancelled run could create the tag of a
+# release and stop before its push to nuget.org. A run that waits is replaced by a newer one, which builds a main that
+# has its changes, so after quick merges only the last one publishes its prerelease.
 concurrency:
   group: release-${{ github.ref }}
 
@@ -122,6 +125,9 @@ jobs:
         11.0.x
       # No release in this run: the prerelease X.Y.Z-dev.<run>. The merge of the release pull request: X.Y.Z.
       prerelease: ${{ needs.release-please.outputs.release_created != 'true' }}
+      # The commit of the release, which can be older than the pushed one when this run replaced a waiting one.
+      # Empty when the run created no release: then the pushed commit is built.
+      ref: ${{ needs.release-please.outputs.sha }}
 
   publish:
     needs: build
