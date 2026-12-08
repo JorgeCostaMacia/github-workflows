@@ -19,7 +19,7 @@ The title of each merged pull request (a Conventional Commit) sets how the versi
 
 ## Releasing
 
-The person decides when to release, by merging the release pull request, `chore(main): release X.Y.Z`. release-please opens or updates it after every merge that makes a release, and it stays open until the person wants a release. When it merges, `release.yml` creates the tag `vX.Y.Z` and its GitHub Release.
+The person decides when to release, by merging the release pull request, `chore(main): release X.Y.Z`. release-please opens or updates it after every merge that makes a release, and it stays open until the person wants a release. The run's token opens it, so it runs no checks, and the person merges it with the bypass of the ruleset of `main`: `gh pr merge <number> --squash --admin`. When it merges, `release.yml` creates the tag `vX.Y.Z` and its GitHub Release.
 
 Then the owner moves the major tag by hand, to the commit of the new release (not to the `vX.Y.Z` tag). Replace `v4.X.Y` with the new version:
 

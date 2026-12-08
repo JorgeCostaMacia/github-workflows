@@ -9,9 +9,10 @@
 # outputs say so, so that the caller's next jobs build and publish or deploy in the same run.
 #
 # It runs with the run's own token. GitHub starts no workflow from what that token creates: the release pull request
-# runs no check jobs (GitHub shows a failed or waiting run with no jobs, which does not matter), and a workflow on a pushed tag or a published Release does not start. So the caller publishes in
-# the jobs that follow this one, and the person merges the release pull request with the bypass of the ruleset of
-# main. That pull request only changes the version and the CHANGELOG; the publish job builds and tests again first.
+# runs no check jobs (GitHub shows a failed run with no jobs, which does not matter), and a workflow on a pushed tag
+# or a published Release does not start. So the caller publishes in the jobs that follow this one, and the person
+# merges the release pull request with the bypass of the ruleset of main: `gh pr merge <number> --squash --admin`.
+# That pull request only changes the version and the CHANGELOG; the publish job builds and tests again first.
 #
 # How to call it, from the repo's Release:
 #
@@ -24,6 +25,8 @@
 #     pull-requests: write
 #     issues: write
 #
+#   # One run at a time on each branch, never cancelled once it starts: a cancelled run could create the tag of a
+#   # release and stop before its publish. A run that waits is replaced by a newer one.
 #   concurrency:
 #     group: release-${{ github.ref }}
 #
@@ -34,7 +37,10 @@
 #     publish:
 #       needs: release-please
 #       if: needs.release-please.outputs.release_created == 'true'
-#       ...
+#       ...                           # checks out needs.release-please.outputs.sha, the commit of the tag
+#
+# The run that creates the release can be a newer push than the merge of the release pull request, when that merge
+# waited and was replaced. So a job that builds what it publishes checks out the `sha` output, not the pushed commit.
 #
 # A push to a release/<major>.x branch opens the release pull request of that old major against that branch.
 #

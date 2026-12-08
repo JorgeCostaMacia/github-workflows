@@ -13,7 +13,6 @@ All in `.github/workflows/`, flat, since GitHub does not allow reusable workflow
 - `claude-plugin-validate` — `claude plugin validate .` of a Claude Code marketplace, with the Claude Code CLI pinned here.
 - `dotnet-build-nuget` — convention guards, restore, build, format check, test and pack of a library repo, as the `nuget` artifact, with the version in its files or the prerelease `X.Y.Z-dev.<run>`.
 - `github-pull-request` — the checks that `git-workflow` asks of every pull request: a Conventional Commit title (**Title**).
-- `github-release` — the GitHub Release of the pushed `vX.Y.Z` tag, with `gh`: its notes are the tag's section of the caller's `CHANGELOG.md`, or GitHub's generated notes when there is none. Nothing attached.
 - `github-release-please` — the release with `googleapis/release-please-action`: on each push to `main`, the release pull request; when it merges, the tag, the GitHub Release and the outputs that the caller's publish or deploy jobs read.
 
 Two files beside them are this repository's own, not `workflow_call`:
@@ -37,7 +36,7 @@ Two files beside them are this repository's own, not `workflow_call`:
 
 ## Versioning
 
-The version is the tag. release-please creates each `vX.Y.Z` tag, which never moves. Callers pin the major tag (`@v3`), which the owner moves to the new `vX.Y.Z` commit after every release. The titles of the merged pull requests set the version: a breaking change is a major, a `feat` a minor, and a `fix`, `perf` or `revert` a patch; the other types make no release. An update of a pinned action or of the CLI reaches every caller, so it is a `fix(deps)`. Renaming or removing a workflow, input or output, or adding a required input, is a breaking change: its title has `!`, and the `BREAKING CHANGE:` paragraph of its description says what a caller has to do. release-please writes that paragraph and the title of each pull request into [CHANGELOG.md](CHANGELOG.md), in the release pull request. The steps are in [CONTRIBUTING.md](CONTRIBUTING.md).
+The version is the tag. release-please creates each `vX.Y.Z` tag, which never moves. Callers pin the major tag (`@v4`), which the owner moves to the new `vX.Y.Z` commit after every release. The titles of the merged pull requests set the version: a breaking change is a major, a `feat` a minor, and a `fix`, `perf` or `revert` a patch; the other types make no release. An update of a pinned action or of the CLI reaches every caller, so it is a `fix(deps)`. Renaming or removing a workflow, input or output, or adding a required input, is a breaking change: its title has `!`, and the `BREAKING CHANGE:` paragraph of its description says what a caller has to do. release-please writes that paragraph and the title of each pull request into [CHANGELOG.md](CHANGELOG.md), in the release pull request. The steps are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 The `protect-version-tags` ruleset covers `v*`: it blocks updates, deletions and force pushes, with the repository admin as the only bypass, which is what lets the owner move the major tag. It allows creations, because the run's token of `release.yml` creates each `vX.Y.Z` tag.
 
