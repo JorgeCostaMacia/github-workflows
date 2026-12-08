@@ -1,6 +1,6 @@
 # github-workflows — working in this repo
 
-The **reusable GitHub Actions workflows** that the `JorgeCostaMacia.*` .NET library repos and the agent repos (agent-harness, code-harness, agent-settings and others) call from their own Pull request and Release. Nothing runs here on its own: every workflow is `on: workflow_call`, and it runs in the caller's context, with the caller's permissions and token.
+The **reusable GitHub Actions workflows** that the `JorgeCostaMacia.*` .NET library repos and the agent repos (agent-harness, code-harness, agent-settings and others) call from their own Pull request, Pull request code and Release. Nothing runs here on its own: every workflow is `on: workflow_call`, and it runs in the caller's context, with the caller's permissions and token.
 
 ## What belongs here
 
@@ -12,7 +12,7 @@ All in `.github/workflows/`, flat, since GitHub does not allow reusable workflow
 
 - `claude-plugin-validate` — `claude plugin validate .` of a Claude Code marketplace, with the Claude Code CLI pinned here.
 - `dotnet-build-nuget` — convention guards, restore, build, format check, test and pack of a library repo, as the `nuget` artifact, with the version in its files or the prerelease `X.Y.Z-dev.<run>`.
-- `github-pull-request` — the checks that `git-workflow` asks of every pull request: a Conventional Commit title (**Title**).
+- `github-pull-request` — the checks that `git-workflow` asks of every pull request: a Conventional Commit title, and a breaking change marked both in the title (`!`) and in the description (`BREAKING CHANGE:`) (**Title**).
 - `github-release-please` — the release with `googleapis/release-please-action`: on each push to `main`, the release pull request; when it merges, the tag, the GitHub Release and the outputs that the caller's publish or deploy jobs read.
 
 Two files beside them are this repository's own, not `workflow_call`:

@@ -5,7 +5,7 @@
 # The action comes from this repository at the commit that runs (`$/`), so a caller on @v4 gets the CLI of that v4.
 # The CLI waits out minimumReleaseAge, nothing is installed outside the lockfile, and no dependency build script runs.
 #
-# How to call it, from the repo's Pull request workflow:
+# How to call it, from the repo's Pull request code workflow, which has no `edited` type (README.md):
 #
 #   jobs:
 #     claude-plugin:
