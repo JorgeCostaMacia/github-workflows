@@ -67,7 +67,7 @@ A Claude Code marketplace adds a `claude-plugin` job instead of `build`. The mar
     uses: JorgeCostaMacia/github-workflows/.github/workflows/claude-plugin-validate.yml@v4
 ```
 
-**Release** runs on each push to `main`. release-please keeps the release pull request up to date, and when the person merges it, the same run creates the tag and the GitHub Release. With `app: true`, release-please takes the token of a GitHub App, whose Client ID and private key are in the repository's `release` environment: the release pull request then runs its checks like any other, and the person approves and merges it as usual. Without the App, the run's token opens it, so it runs no checks, and the person merges it with the bypass of the ruleset: `gh pr merge <number> --squash --admin`. The [workflow's header](.github/workflows/github-release-please.yml) lists the settings and the `release-please-config.json` that it needs. A repository that publishes nothing, such as a marketplace, has only this job:
+**Release** runs on each push to `main`. release-please keeps the release pull request up to date, and when the person merges it, the same run creates the tag and the GitHub Release. With `app: true` and `secrets: inherit`, release-please takes the token of a GitHub App, whose Client ID and private key are in the repository's `release` environment: the release pull request then runs its checks like any other, and the person approves and merges it as usual. Without the App, the run's token opens it, so it runs no checks, and the person merges it with the bypass of the ruleset: `gh pr merge <number> --squash --admin`. The [workflow's header](.github/workflows/github-release-please.yml) lists the settings and the `release-please-config.json` that it needs. A repository that publishes nothing, such as a marketplace, has only this job:
 
 ```yaml
 name: Release
@@ -89,6 +89,7 @@ jobs:
     uses: JorgeCostaMacia/github-workflows/.github/workflows/github-release-please.yml@v4
     with:
       app: true
+    secrets: inherit
 ```
 
 A library builds and publishes in the same run, after release-please. When the run created no release, it publishes the prerelease `X.Y.Z-dev.<run>` of what was merged. When it created one (the merge of the release pull request), it publishes the stable version. The push to nuget.org is the library's own job, because the Trusted Publishing policy on nuget.org names the library's `release.yml` and its `nuget` environment. That environment accepts only `main` and `release/*.x`, and each publish shows under Deployments:
@@ -119,6 +120,7 @@ jobs:
       issues: write
     with:
       app: true
+    secrets: inherit
 
   build:
     needs: release-please

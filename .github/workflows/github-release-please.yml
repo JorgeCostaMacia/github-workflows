@@ -18,7 +18,8 @@
 #     - the variable RELEASE_APP_CLIENT_ID, the App's Client ID;
 #     - the secret RELEASE_APP_PRIVATE_KEY, a private key of the App.
 #   The App needs the repository permissions Contents, Issues and Pull requests (read and write), and is installed on
-#   the calling repository.
+#   the calling repository. The caller passes `secrets: inherit`: a called workflow sees only the secrets that its
+#   caller passes, those of the environment too, and the caller's job cannot name a secret of an environment.
 # - Without one, it runs with the run's own token. GitHub starts no workflow from what that token creates: the
 #   release pull request runs no check jobs (GitHub shows a failed run with no jobs), so the person merges it with
 #   the bypass of the ruleset of main: `gh pr merge <number> --squash --admin`. That pull request only changes the
@@ -48,6 +49,7 @@
 #       with:
 #         app: true                   # optional, false by default: the App of the environment, or the run's token
 #         environment: release        # optional, release by default: the environment that holds the App
+#       secrets: inherit              # with the App: the key of the environment reaches the job
 #
 #     publish:
 #       needs: release-please
@@ -118,10 +120,6 @@ on:
         description: The environment of the calling repository that holds the App's Client ID and private key
         type: string
         default: release
-    secrets:
-      RELEASE_APP_PRIVATE_KEY:
-        description: Read from the environment; a caller does not pass it
-        required: false
     # One of the two jobs runs, so one side of each || is empty.
     outputs:
       release_created:
