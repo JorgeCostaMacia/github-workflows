@@ -26,3 +26,4 @@ jobs:
     uses: ./.github/workflows/github-release-please.yml
     with:
       app: true
+    secrets: inherit
