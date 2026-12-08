@@ -2,6 +2,18 @@
 
 Every released version, newest first. Each entry starts with what a repository that calls these workflows has to do, when there is something, then lists every change that reaches them. Changes to the docs, CI, tests or build alone are not listed.
 
+## [4.2.0](https://github.com/JorgeCostaMacia/github-workflows/compare/v4.1.0...v4.2.0) (2026-12-08)
+
+
+### Added
+
+* check that a breaking change is in the title and in the description, and build nothing on an edit ([75ea752](https://github.com/JorgeCostaMacia/github-workflows/commit/75ea752df123e37aa18ec9b1587f31f5984c90f4))
+
+
+### Fixed
+
+* refuse a breaking change mention inside a line of the description ([a35e95b](https://github.com/JorgeCostaMacia/github-workflows/commit/a35e95b71ecf1ab3ed1431e22341c052e2037360))
+
 ## [4.1.0](https://github.com/JorgeCostaMacia/github-workflows/compare/v4.0.0...v4.1.0) (2026-12-08)
 
 
