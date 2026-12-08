@@ -19,7 +19,7 @@ The title of each merged pull request (a Conventional Commit) sets how the versi
 
 ## Releasing
 
-The person decides when to release, by merging the release pull request, `chore(main): release X.Y.Z`. release-please opens or updates it after every merge that makes a release, and it stays open until the person wants a release. The token of the GitHub App [jorgecostamacia-release](https://github.com/JorgeCostaMacia/github-release-app) opens it (`app: true`, with the key in the `release` environment), so it runs its checks like any other pull request, and the person approves and merges it as usual. When it merges, `release.yml` creates the tag `vX.Y.Z` and its GitHub Release.
+The person decides when to release, by merging the release pull request, `chore(main): release X.Y.Z`. release-please opens or updates it after every merge that makes a release, and it stays open until the person wants a release. The token of the owner's GitHub App, `jorgecostamacia-release`, opens it (`app: true`, with the key in the `release` environment), so it runs its checks like any other pull request, and the person approves and merges it as usual. When it merges, `release.yml` creates the tag `vX.Y.Z` and its GitHub Release.
 
 Then the owner moves the major tag by hand, to the commit of the new release (not to the `vX.Y.Z` tag). Replace `v4.X.Y` with the new version:
 
