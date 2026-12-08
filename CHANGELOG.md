@@ -2,6 +2,18 @@
 
 Every released version, newest first. Each entry starts with what a repository that calls these workflows has to do, when there is something, then lists every change that reaches them. Changes to the docs, CI, tests or build alone are not listed.
 
+## [4.1.0](https://github.com/JorgeCostaMacia/github-workflows/compare/v4.0.0...v4.1.0) (2026-12-08)
+
+
+### Added
+
+* take the release token of a GitHub App, and build the commit of the release ([#8](https://github.com/JorgeCostaMacia/github-workflows/issues/8)) ([003ffcc](https://github.com/JorgeCostaMacia/github-workflows/commit/003ffcc8a5b1c661fe1170018788bcf039103666))
+
+
+### Fixed
+
+* pass the environment's key to github-release-please with secrets: inherit ([#9](https://github.com/JorgeCostaMacia/github-workflows/issues/9)) ([e703b60](https://github.com/JorgeCostaMacia/github-workflows/commit/e703b601fbe2af9e45c54b3900c1f1c34e9e9a0e))
+
 ## [4.0.0](https://github.com/JorgeCostaMacia/github-workflows/compare/v3.1.0...v4.0.0) (2026-12-03)
 
 
