@@ -31,7 +31,7 @@ Every caller follows `git-workflow`: pull requests into `main`, and release-plea
 
 GitHub names each check after the caller's job and the called job (`git-workflow / Title`, `build / build`, `claude-plugin / Validate`): those are the names that the ruleset of `main` requires. They do not depend on the workflow file, so a check can move from one file to another and keep its name.
 
-**Pull request** checks the title and the description of every pull request. It runs again when the person or an agent edits them (`edited`), and it has only that check, so an edit builds nothing:
+**Pull request** checks the title and the description of every pull request. It runs again when the person or an agent edits them (`edited`), and it has only that check, so an edit builds nothing. It has no concurrency group: the check takes seconds, and a cancelled run of a required check blocks the merge even when a newer run passed:
 
 ```yaml
 name: Pull request
@@ -43,10 +43,6 @@ on:
 
 permissions:
   contents: read
-
-concurrency:
-  group: pull-request-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
 
 jobs:
   git-workflow:

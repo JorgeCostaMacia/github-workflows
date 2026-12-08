@@ -5,6 +5,8 @@
 #   release-please makes a major from either one, and copies only that paragraph into the changelog: a `!` alone
 #   gives a major with nothing for the consumers to do, and the paragraph alone a major that the title hides. The
 #   words with the colon go nowhere else in the description: release-please can read a mention as the footer.
+#   BEGIN_COMMIT_OVERRIDE and END_COMMIT_OVERRIDE go only on lines of their own, for the same reason: release-please
+#   takes a mention inside a sentence as the start or the end of an override.
 #
 # How to call it, from the repo's Pull request workflow:
 #
@@ -16,9 +18,8 @@
 #   permissions:
 #     contents: read
 #
-#   concurrency:
-#     group: pull-request-${{ github.event.pull_request.number }}
-#     cancel-in-progress: true
+#   # No concurrency: the check takes seconds, and a cancelled run of a required check blocks the merge even when a
+#   # newer run of it passed. Two events often come together, as when release-please updates its pull request.
 #
 #   jobs:
 #     git-workflow:
@@ -69,6 +70,10 @@ jobs:
           BODY: ${{ github.event.pull_request.body }}
         run: |
           body="${BODY//$'\r'/}"
+          if grep -E '(BEGIN|END)_COMMIT_OVERRIDE' <<< "$body" | grep -Evq '^(BEGIN|END)_COMMIT_OVERRIDE[[:space:]]*$'; then
+            echo "::error::The description names BEGIN_COMMIT_OVERRIDE or END_COMMIT_OVERRIDE inside a line, which release-please reads as an override. Write them only on lines of their own."
+            exit 1
+          fi
           if grep -Eq '[^[:space:]].*BREAKING[ -]CHANGE:' <<< "$body"; then
             echo "::error::The description has 'BREAKING CHANGE:' inside a line, which release-please can read as a breaking change. Write it without the colon, or as the footer on a line of its own."
             exit 1

@@ -10,9 +10,7 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: pull-request-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+# No concurrency: a cancelled run of the required check blocks the merge (github-pull-request.yml).
 
 jobs:
   git-workflow:
