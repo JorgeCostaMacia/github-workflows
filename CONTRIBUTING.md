@@ -19,7 +19,7 @@ The title of each merged pull request (a Conventional Commit) sets how the versi
 
 ## Releasing
 
-The person decides when to release, by merging the release pull request, `chore(main): release X.Y.Z`. release-please opens or updates it after every merge that makes a release, and it stays open until the person wants a release. When it merges, `release.yml` creates the tag `vX.Y.Z` and its GitHub Release.
+The person decides when to release, by merging the release pull request, `chore(main): release X.Y.Z`. release-please opens or updates it after every merge that makes a release, and it stays open until the person wants a release. The token of the owner's GitHub App, `jorgecostamacia-release`, opens it (`app: true`, with the key in the `release` environment), so it runs its checks like any other pull request, and the person approves and merges it as usual. When it merges, `release.yml` creates the tag `vX.Y.Z` and its GitHub Release.
 
 Then the owner moves the major tag by hand, to the commit of the new release (not to the `vX.Y.Z` tag). Replace `v4.X.Y` with the new version:
 
@@ -31,7 +31,7 @@ git push origin v4 --force
 
 A new major creates its major tag instead, with no `-f` and no `--force`: `git tag -a v5 -m "v5" "v5.0.0^{}"`, then `git push origin v5`.
 
-The `protect-version-tags` ruleset on `v*` blocks updates, deletions and force pushes, with the repository admin as the only bypass: only the admin can move `v4`. It allows creations, because the run's token of `release.yml` creates each `vX.Y.Z` tag.
+The `protect-version-tags` ruleset on `v*` blocks updates, deletions and force pushes, with the repository admin as the only bypass: only the admin can move `v4`. It allows creations, because the App's token in `release.yml` creates each `vX.Y.Z` tag.
 
 ## Trying a change before releasing it
 

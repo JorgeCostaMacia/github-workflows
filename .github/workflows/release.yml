@@ -1,7 +1,9 @@
 # Release: this repository's own workflow, not one to call. On each push to main, it runs github-release-please from
 # the same commit: release-please keeps the release pull request up to date, the CHANGELOG.md entry from the
 # Conventional Commits since the last release. When the person merges it, the run creates the tag vX.Y.Z and its
-# GitHub Release. release-please-config.json and .release-please-manifest.json are its configuration.
+# GitHub Release. release-please-config.json and .release-please-manifest.json are its configuration. It takes the
+# token of the GitHub App jorgecostamacia-release, from the environment release, so the release pull request runs its
+# checks.
 #
 # Nothing is published. The major tag (v4), which callers pin, is not moved here: the owner moves it after each
 # release (CONTRIBUTING.md).
@@ -22,3 +24,5 @@ concurrency:
 jobs:
   release-please:
     uses: ./.github/workflows/github-release-please.yml
+    with:
+      app: true
