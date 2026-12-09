@@ -50,8 +50,10 @@ jobs:
       - name: Check that the title is a Conventional Commit
         env:
           TITLE: ${{ github.event.pull_request.title }}
+        # The scope takes `/` and `.` too: release-please puts the target branch there, as in
+        # `chore(release/3.x): release 3.4.1`.
         run: |
-          pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: .+'
+          pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9./-]+\))?!?: .+'
           if [[ "$TITLE" =~ $pattern ]]; then
             echo "Title is a Conventional Commit: $TITLE"
           else
@@ -63,7 +65,9 @@ jobs:
       # writes it. The description can have Windows line endings, so they are removed first.
       #
       # The words with the colon anywhere else fail too: the squash commit can wrap the description into new lines,
-      # and release-please reads a mention that a wrap moves, or one inside a line, as a breaking change.
+      # and release-please reads a mention that a wrap moves, or one inside a line, as a breaking change. So does a
+      # footer with no text after `BREAKING CHANGE: ` on the same line (the text on the next line, no space after the
+      # colon, or the `#` separator): release-please still reads it as a breaking change.
       - name: Check that a breaking change has both marks
         env:
           TITLE: ${{ github.event.pull_request.title }}
@@ -78,9 +82,13 @@ jobs:
             echo "::error::The description has 'BREAKING CHANGE:' inside a line, which release-please can read as a breaking change. Write it without the colon, or as the footer on a line of its own."
             exit 1
           fi
+          if grep -E '^BREAKING[ -]CHANGE[[:space:]]*(:| #)' <<< "$body" | grep -Evq '^BREAKING[ -]CHANGE: +[^[:space:]]'; then
+            echo "::error::The description has a 'BREAKING CHANGE:' line without its text. Write the text on the same line, after 'BREAKING CHANGE: '."
+            exit 1
+          fi
           bang=false; footer=false
-          [[ "$TITLE" =~ ^[a-z]+(\([a-z0-9-]+\))?!: ]] && bang=true
-          grep -Eq '^BREAKING[ -]CHANGE: +[^ ]' <<< "$body" && footer=true
+          [[ "$TITLE" =~ ^[a-z]+(\([a-z0-9./-]+\))?!: ]] && bang=true
+          grep -Eq '^BREAKING[ -]CHANGE: +[^[:space:]]' <<< "$body" && footer=true
           if [ "$bang" = true ] && [ "$footer" = false ]; then
             echo "::error::The title has '!', so the description ends with a 'BREAKING CHANGE: <what to do>' paragraph."
             exit 1

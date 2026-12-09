@@ -31,7 +31,8 @@
 # What the calling repo needs:
 #   - One VersionPrefix in the root Directory.Build.props, for every package, and no <Version> in a project: pack
 #     reads it. A prerelease takes X.Y.Z from it, or its next patch when the tag vX.Y.Z already exists, so the
-#     prerelease sorts above the last release. It changes no file: the build and the pack get the version as
+#     prerelease sorts above the last release. When that tag names the built commit, the run packs X.Y.Z itself (see
+#     the Prerelease version step). It changes no file: the build and the pack get the version as
 #     properties, and <run> is the run number of the caller's workflow.
 #   - IsPackable only on the projects that are packages: pack runs on the whole solution, and the test
 #     projects must say IsPackable false.
@@ -103,10 +104,16 @@ jobs:
           fi
 
       # Nor does it flag a collection expression (prefer_collection_expression = false only stops the IDE from
-      # offering one). Attributes, indexers, array types and list patterns never match this pattern.
+      # offering one). The pattern finds a `[` after `=`, `=>`, `return`, `(`, `,`, `??`, the `?` of a ternary or a
+      # colon and a space (a named argument, the other branch of a ternary), with one level of nested brackets
+      # (`[a[0]]`). Attributes, indexers, `a?[0]`, array types and list patterns never match it. Comment lines are
+      # left out, and JSON in a string has no space after its colon.
       - name: Convention guard — no collection expressions
         run: |
-          if grep -rnE '(=|=>|return|\(|,)[[:space:]]*\[[^]]*\][[:space:]]*[;,)]|(=|=>|return)[[:space:]]*\[[[:space:]]*$|^[[:space:]]*\[[[:space:]]*$' --include='*.cs' --exclude-dir=obj --exclude-dir=bin .; then
+          open='(=|=>|return|\(|,|\?\?|[[:space:]]\?|:[[:space:]])'
+          pattern="$open"'[[:space:]]*\[([^][]|\[[^][]*\])*\][[:space:]]*([;,)}]|$)|'"$open"'[[:space:]]*\[[[:space:]]*$|^[[:space:]]*\[[[:space:]]*$'
+          if grep -rnE "$pattern" --include='*.cs' --exclude-dir=obj --exclude-dir=bin . \
+            | grep -vE '^[^:]*:[0-9]+:[[:space:]]*(//|/?\*)'; then
             echo "::error::Collection expression '[…]' found — the convention requires an explicit collection (write 'new List<T>()', 'Array.Empty<T>()')."
             exit 1
           fi
@@ -120,6 +127,11 @@ jobs:
       # root Directory.Build.props; when its tag already exists, that version is out, and the next patch follows it.
       # Only a 404 means that the tag does not exist: any other answer stops the run, because a guess could publish a
       # prerelease that sorts below the last release.
+      #
+      # When the tag names the commit being built, this is the release commit itself: "Re-run all jobs" of the run
+      # that created the release gets no release from release-please, so the caller asks for a prerelease. The step
+      # then packs the stable X.Y.Z, which the caller's push sends with --skip-duplicate: a release whose publish
+      # failed still gets its package, and one that was published gets nothing new.
       - name: Prerelease version
         if: inputs.prerelease
         env:
@@ -133,6 +145,17 @@ jobs:
           fi
           status=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" \
             "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/git/ref/tags/v$version")
+          if [ "$status" = 200 ]; then
+            # A lightweight tag names the commit; an annotated one names a tag object, which names the commit.
+            read -r type sha < <(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$version" --jq '.object.type + " " + .object.sha')
+            if [ "$type" = tag ]; then
+              sha=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq '.object.sha')
+            fi
+            if [ "$sha" = "$(git rev-parse HEAD)" ]; then
+              echo "The tag v$version names this commit: packing the release $version, not a prerelease."
+              exit 0
+            fi
+          fi
           case "$status" in
             200) IFS=. read -r major minor patch <<< "$version"; version="$major.$minor.$((patch + 1))" ;;
             404) ;;
