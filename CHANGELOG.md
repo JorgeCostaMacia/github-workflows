@@ -2,6 +2,13 @@
 
 Every released version, newest first. Each entry starts with what a repository that calls these workflows has to do, when there is something, then lists every change that reaches them. Changes to the docs, CI, tests or build alone are not listed.
 
+## [4.2.2](https://github.com/JorgeCostaMacia/github-workflows/compare/v4.2.1...v4.2.2) (2026-12-09)
+
+
+### Fixed
+
+* close the gaps that the full review found in the pull request check and the NuGet build ([#16](https://github.com/JorgeCostaMacia/github-workflows/issues/16)) ([7a2f422](https://github.com/JorgeCostaMacia/github-workflows/commit/7a2f422f101f96d7005881e009b4a9dfdce56430))
+
 ## [4.2.1](https://github.com/JorgeCostaMacia/github-workflows/compare/v4.2.0...v4.2.1) (2026-12-08)
 
 
