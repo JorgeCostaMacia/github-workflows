@@ -1,6 +1,6 @@
 # github-workflows — working in this repo
 
-The **reusable GitHub Actions workflows** that the `JorgeCostaMacia.*` .NET library repos and the agent repos (agent-harness, code-harness, agent-settings and others) call from their own Pull request, Pull request code and Release. Nothing runs here on its own: every workflow is `on: workflow_call`, and it runs in the caller's context, with the caller's permissions and token.
+The **reusable GitHub Actions workflows** that the `JorgeCostaMacia.*` .NET library repos and the agent repos (agent-harness, code-harness, agent-settings and others) call from their own Pull request, Pull request code and Release. The reusable workflows are `on: workflow_call`: each runs in the caller's context, with the caller's permissions and token. Only this repository's own `pull-request.yml` and `release.yml` run here (see "Layout").
 
 ## What belongs here
 
